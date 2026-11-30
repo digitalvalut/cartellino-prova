@@ -123,29 +123,91 @@
   #nav button { border: none; background: none; border-radius: 10px; padding: 10px 14px; font-size: 15px; color: var(--ink2); }
   #nav button.active { background: var(--brand); color: #fff; }
   #nav .badge { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--bad); color: #fff; font-size: 12px; margin-left: 4px; }
+  /* ---- aspetto 24/11/2026: piu' composto ---- */
+  header { padding: 12px 24px !important; }
+  header h1 { font-size: 20px !important; }
+  header p { display: none; }
+  #nav button { font-weight: 700; }
+  #sheetCard .sheethead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  #sheetCard .sheethead h2 { margin: 0; }
+  body[data-view="qr"] main { display: flex; flex-direction: column; }
+  body[data-view="qr"] #sheetCard { order: 1; } body[data-view="qr"] #places { order: 2; } body[data-view="qr"] #autoCard { order: 3; }
+  body[data-view="qr"] #rulesCard { order: 4; } body[data-view="qr"] #sosCard { order: 5; } body[data-view="qr"] #reportLinkCard { order: 6; } body[data-view="qr"] #moreSettings { order: 8; display: block !important; }
+  body[data-view="qr"] #resetBox { order: 7; } body[data-view="qr"] main > footer, body[data-view="qr"] main > .madeby { order: 9; }
+  #sheetCard .printrow { display: none; }
+  @media screen { #sheetCard .sheet { zoom: .3; border: 1px solid var(--line); border-radius: 20px; padding: 18px; margin: 12px auto 0; max-width: 900px; } }
+  #sendMore { margin-top: 8px; }
+  .sec-note { font-size: 14px; color: var(--ink2); margin: 0 0 10px; }
+  #personCard .ptop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  #personCard .avatar { width: 54px; height: 54px; border-radius: 50%; background: var(--brand); color: #fff; font: 800 20px/54px system-ui, sans-serif; text-align: center; flex: none; }
+  #personCard .pname { font-size: clamp(18px, 2.2vw, 24px); font-weight: 800; margin: 0; overflow-wrap: anywhere; }
+  #personCard .ptoday { font-size: 17px; border-radius: 12px; padding: 10px 14px; margin: 14px 0; border: 1px solid var(--line); }
+  #personCard .ptoday.in { background: #f0fdf4; border-color: #bbf7d0; } #personCard .ptoday.none { background: #fffbeb; border-color: #fde68a; }
+  /* DASHBOARD SEMPLICE: numeri grandi, ricerca, filtri, riga "tutto salvato" */
+  #results #stats { display: none !important; }
+  #monthCheck .mc { border: 2px solid #f59e0b; background: #fffbeb; border-radius: 14px; padding: 14px 16px; margin: 12px 0; }
+  #monthCheck .mc.ok { border-color: #86efac; background: #f0fdf4; }
+  #monthCheck .mc .item { font-size: 17px; margin: 10px 0; }
+  #monthCheck .mc .row { gap: 8px; flex-wrap: wrap; }
+  #monthCheck .grp { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid #fde68a; padding: 10px 0; font-size: 16px; }
+  #monthCheck .grp b.n { font-size: 20px; min-width: 2.2em; }
+  #sendBtn.go { background: #15803d; border-color: #15803d; }
+  #tStaff tbody tr { cursor: pointer; } #tStaff tbody tr:hover { background: #f5f3ff; }
+  #todoBox .todo h3 { margin-top: 6px; }
+  #todayList li.more { justify-content: center; background: #f8fafc; }
+  .bignums { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 6px 0 14px; }
+  .bignum { border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; background: #fff; cursor: pointer; text-align: left; font: inherit; color: var(--ink); }
+  .bignum .n { font-size: 34px; font-weight: 800; margin-right: 6px; }
+  .bignum.on { border-color: var(--brand, #6d28d9); box-shadow: 0 0 0 3px rgba(109,40,217,.15); }
+  .bignum.g .n { color: #15803d; } .bignum.r .n { color: #b91c1c; } .bignum.y .n { color: #b45309; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: #fff; cursor: pointer; font: inherit; font-size: 14px; }
+  .chip.on { background: #6d28d9; color: #fff; border-color: #6d28d9; }
+  #saveBar { margin: 0 0 10px; padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+  #saveBar.ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+  #saveBar.bad { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; cursor: pointer; } /* avviso, non allarme */
+  #moreSettings > summary { cursor: pointer; font-weight: 800; font-size: 17px; }
+  #personCard .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 8px 0 16px; }
+  #personCard .tile { border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
+  #personCard .tile b { display: block; font-size: 24px; } #personCard .tile span { font-size: 13px; color: var(--ink2); }
+  #personCard h3 { margin: 18px 0 8px; font-size: 17px; }
+  #personCard .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  a[data-person] { color: inherit; text-decoration: none; border-bottom: 1px dashed var(--ink3); cursor: pointer; }
+  body[data-view]:not([data-view="dipendenti"]) #personCard { display: none !important; }
+  body.person-open[data-view="dipendenti"] #staffCard { display: none !important; }
   /* una pagina alla volta */
   body[data-view] #sheetCard, body[data-view] #places, body[data-view] #report, body[data-view] #results, body[data-view] #resetBox, body[data-view] #emptyHint, body[data-view] #rulesCard, body[data-view] #staffCard { display: none !important; }
-  body[data-view="oggi"] #staffCard { display: block !important; }
+  body[data-view="dipendenti"] #staffCard { display: block !important; }
   body[data-view] #folderCard { display: none !important; }
   body[data-view="report"] #folderCard { display: block !important; }
   body[data-view]:not([data-view="oggi"]) #folderWarn, body[data-view]:not([data-view="oggi"]) #startCard { display: none !important; }
   body[data-view="qr"] #sheetCard, body[data-view="qr"] #places, body[data-view="qr"] #resetBox, body[data-view="qr"] #rulesCard, body[data-view="qr"] #sosCard { display: block !important; }
   body[data-view] #sosCard, body[data-view] #autoCard { display: none !important; }
   body[data-view="qr"] #sosCard, body[data-view="qr"] #autoCard { display: block !important; }
-  body[data-view]:not([data-view="oggi"]) #autoNews { display: none !important; }
+  body[data-view]:not([data-view="oggi"]) #autoNews, body[data-view]:not([data-view="oggi"]) #todayCard { display: none !important; }
+  #todayList { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+  #todayList li { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 16px; }
+  #todayList li .who { flex: 1; font-weight: 700; }
+  #todayList li.in { background: #f0fdf4; border-color: #bbf7d0; }
+  #todayList li.none { background: #fffbeb; border-color: #fde68a; }
+  #todayList li.late { background: #fef2f2; border-color: #fecaca; }
+  #todayCount { font-size: 15px; color: var(--ink2); margin: 4px 0 0; }
   #autoNews ul { margin: 6px 0 0; padding-left: 20px; }
   #results .stats { display: none !important; }
   body[data-view="oggi"] #monthBar { display: none !important; }
-  body[data-view="oggi"] #results .panel[data-panel="people"] { display: block !important; }
+
   button.big { font-size: 18px; padding: 14px 22px; border-radius: 14px; }
   body[data-view="report"] #report { display: block !important; }
-  body.hasdata[data-view="oggi"] #results, body.hasdata[data-view="dipendenti"] #results, body.hasdata[data-view="mese"] #results { display: block !important; }
-  body:not(.hasdata)[data-view="oggi"] #emptyHint, body:not(.hasdata)[data-view="dipendenti"] #emptyHint, body:not(.hasdata)[data-view="mese"] #emptyHint { display: block !important; }
+  body.hasdata[data-view="mese"] #results { display: block !important; }
+  /* prima apertura: solo il modulo "Prepariamo la tua azienda" */
+  body:not([data-view]) #emptyHint { display: none !important; }
+  body:not(.hasdata)[data-view="mese"] #emptyHint { display: block !important; }
+  body[data-view="qr"] #reportLinkCard { display: block !important; }
   body[data-view="oggi"] #results .tabs, body[data-view="dipendenti"] #results .tabs, body[data-view="dipendenti"] #results .stats { display: none !important; }
   body[data-view="oggi"] #results .panel { display: none !important; }
   body[data-view="oggi"] #results .panel[data-panel="dash"] { display: block !important; }
   body[data-view="dipendenti"] #results .panel { display: none !important; }
-  body[data-view="dipendenti"] #results .panel[data-panel="people"] { display: block !important; }
+
   body[data-view="mese"] #results .panel[data-panel="dash"], body[data-view="mese"] #results .panel[data-panel="people"],
   body[data-view="mese"] .tabs button[data-tab="dash"], body[data-view="mese"] .tabs button[data-tab="people"] { display: none !important; }
   .outbox { border: 2px solid #86efac; background: #f0fdf4; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
@@ -171,11 +233,12 @@
 </header>
 <nav id="nav" class="hidden noprint" aria-label="Menù">
   <button data-view="oggi">🏠 Oggi<span class="badge hidden" id="badgeOggi"></span></button>
+  <button data-view="dipendenti">👷 Dipendenti</button>
   <button data-view="mese">📅 Mese</button>
-  <button data-view="report">📥 Report</button>
   <button data-view="qr">⚙️ Impostazioni</button>
 </nav>
 <main>
+  <div id="saveBar" class="hidden noprint"></div>
   <section class="card hidden" id="errorBox" role="alert" style="border-color:#fca5a5;background:#fef2f2">
     <h2 style="color:var(--bad)">C'è un problema</h2>
     <p class="muted" id="errorText" style="margin:0"></p>
@@ -218,6 +281,10 @@
 
   <!-- FOGLIO PER I DIPENDENTI -->
   <section class="card hidden" id="sheetCard">
+    <div class="sheethead noprint">
+      <div><h2>🖨️ Il cartello "TIMBRA QUI"</h2><p class="sec-note" style="margin:4px 0 0">Stampalo e appendilo all'ingresso: i dipendenti lo inquadrano con Cartellino.</p></div>
+      <button class="primary" id="printBtnTop" type="button">🖨️ Stampa il cartello</button>
+    </div>
     <div class="sheet" id="sheet">
       <p class="company" id="sheetCompany"></p>
       <p class="big-title">📷 TIMBRA QUI</p>
@@ -235,13 +302,14 @@
       <div class="madeby"><img src="data:image/png;base64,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" alt=""><span>Cartellino · realizzato da <b>Associazione Digital Valut</b></span></div>
       <p class="link noprint">Sul computer, per provare: <a id="activationLink" target="_blank" rel="noopener"></a></p>
     </div>
-    <div class="row noprint" style="justify-content:center;margin-top:12px">
-      <button class="primary" id="printBtn">🖨️ Stampa il foglio per i dipendenti</button>
+    <div class="row noprint printrow" style="justify-content:center;margin-top:12px">
+      <button id="printBtn">🖨️ Stampa il cartello</button>
     </div>
   </section>
 
   <!-- REPORT DEL MESE -->
   <section class="card hidden" id="report">
+    <p class="noprint" style="margin:0 0 8px"><a href="#" data-goview="qr">‹ Torna alle Impostazioni</a></p>
     <h2>I report dei dipendenti</h2>
     <div id="unlockBox">
       <p class="muted">Scrivi la tua password per aprire i report.</p>
@@ -285,13 +353,99 @@
     </div>
   </section>
 
+
+
+  <div class="card hidden noprint" id="folderWarn" style="border:2px solid #f59e0b;background:#fffbeb">
+    ⚠️ <b>I tuoi dati sono solo in questo browser.</b> Collega la <b>cartella dei dati</b> (Desktop o Google Drive): se il computer si rompe non perdi niente.
+    <button class="primary btn-small" id="folderWarnBtn">📁 Collega adesso</button>
+  </div>
+  <section class="card hidden noprint" id="startCard">
+    <h2>🚀 Primi passi</h2>
+    <p class="muted" style="margin:0">Poche cose da fare una volta sola. Si spuntano da sole.</p>
+    <ol id="startList"></ol>
+  </section>
+
+  <section class="card hidden noprint" id="todayCard">
+    <h2 id="todayTitle">📋 Oggi</h2>
+    <div class="bignums" id="todayCount"></div>
+    <div id="todoBox"></div>
+    <h3 id="peopleTitle" style="margin:16px 0 0;font-size:17px">👷 Le persone</h3>
+    <ul id="todayList"></ul>
+    <p class="note" id="todayNote" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="card hidden noprint" id="autoNews" style="border-color:#86efac;background:#f0fdf4">
+    <div class="row" style="justify-content:space-between"><b>📬 Arrivato in automatico</b><button class="btn-small" id="autoNewsClose">Ho visto</button></div>
+    <ul id="autoNewsList"></ul>
+  </section>
+
+
+  <section class="card hidden noprint" id="folderCard">
+    <h2>📁 Cartella dei dati</h2>
+    <p class="muted">Tutto si salva <b>da solo</b> in questa cartella (report, decisioni, dipendenti, cartelli, impostazioni), chiuso con la tua password.
+      Su un altro computer: "Apri la cartella dei dati" e la password, e ritrovi tutto.</p>
+    <p id="folderState"></p>
+    <button class="primary" id="folderPick">📁 Scegli la cartella</button>
+    <button class="hidden" id="folderReconnect">🔓 Ricollega la cartella</button>
+    <p class="note">Gli allegati delle email dei dipendenti: salvali nella sottocartella <b>"Report arrivati"</b>. All'apertura li leggo da solo.</p>
+  </section>
+
+  <section class="card hidden noprint" id="staffCard">
+    <h2>👷 I tuoi dipendenti <span id="planInfo" class="note" style="font-weight:600"></span></h2>
+    <details id="addStaff" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0">
+    <summary style="cursor:pointer;font-weight:800;font-size:17px">➕ Aggiungi un dipendente</summary>
+    <p class="muted">Scrivi i dati e mandagli l'<b>invito</b> (WhatsApp o QR): lo tocca e Cartellino è già pronto, con i suoi dati.</p>
+    <div class="row" style="align-items:flex-end">
+      <label class="note">Nome<br><input id="newNome" autocomplete="off" style="width:140px"></label>
+      <label class="note">Cognome<br><input id="newCognome" autocomplete="off" style="width:150px"></label>
+      <label class="note">Codice fiscale<br><input id="newCf" autocomplete="off" maxlength="20" style="width:190px;text-transform:uppercase"></label>
+      <label class="note">Mansione<br><input id="newMansione" list="taskList" autocomplete="off" style="width:170px"></label>
+      <button class="primary big" id="newInvite">➕ Crea e invia l'invito</button>
+    </div>
+    <div class="row" style="margin:6px 0;gap:18px">
+      <label class="note">Ore al giorno <input id="newOre" type="number" min="1" max="24" step="0.5" placeholder="8" style="width:70px"></label>
+      <label class="note"><input type="checkbox" id="newSabato"> Lavora il sabato</label>
+      <label class="note"><input type="checkbox" id="newNoPhone"> <b>Senza telefono</b> (le sue ore le scrivi tu)</label>
+    </div>
+    </details>
+    <details id="manualBox" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0">
+      <summary style="cursor:pointer;font-weight:700">✍️ Scrivi ore a mano (dipendente senza telefono, telefono rotto…)</summary>
+      <div class="row" style="align-items:flex-end;margin-top:8px">
+        <label class="note">Dipendente<br><select id="manCf" style="min-width:180px"></select></label>
+        <label class="note">Giorno<br><input id="manDate" type="date"></label>
+        <label class="note">Entrata<br><input id="manIn" type="time" value="08:00"></label>
+        <label class="note">Uscita<br><input id="manOut" type="time" value="17:00"></label>
+        <label class="note">Motivo<br><input id="manWhy" placeholder="es. senza telefono" style="width:180px"></label>
+        <button class="primary" id="manAdd">Aggiungi</button>
+      </div>
+      <p class="note">Resta sempre segnato "✍️ scritto dal datore" (anche nel file per il consulente): non è una timbratura del dipendente.</p>
+      <p id="manError" class="bad" style="min-height:1.2em"></p>
+    </details>
+    <datalist id="taskList"><option>Operaio Edile</option><option>Capocantiere</option><option>Elettricista</option><option>Termoidraulico</option><option>Impiegato Amministrativo</option><option>Operatore Sanitario</option><option>Manovale</option></datalist>
+    <p id="newError" class="bad" style="min-height:1.2em"></p>
+    <input id="staffSearch" type="search" placeholder="🔍 Cerca un dipendente (nome o codice fiscale)" autocomplete="off" style="width:100%;max-width:520px;font-size:17px">
+    <div class="chips" id="staffFilters"></div>
+    <div class="tablewrap"><table id="tStaff"></table></div>
+  </section>
+
+  <section class="card hidden noprint" id="personCard">
+    <p style="margin:0 0 10px"><a href="#" id="personBack">‹ Tutti i dipendenti</a></p>
+    <div id="personBody"></div>
+  </section>
+
+  <section class="card noprint" id="emptyHint" style="text-align:center">
+    <h2>Ancora nessun report</h2>
+    <p class="muted">Quando i dipendenti ti mandano i report, importali da <b>📥 Report</b>: qui comparirà tutto.</p>
+    <button class="primary" data-goview="report">📥 Vai ai report</button>
+  </section>
+
+
+
   <section class="card hidden noprint" id="places">
-    <h2>📍 Luoghi di lavoro</h2>
-    <p class="muted">Crea un QR per l'ufficio, per ogni cantiere o postazione e per ogni <b>mezzo</b> (camion, autobus, furgone) e appendilo all'ingresso o a bordo. Il dipendente lo inquadra con
-      Cartellino ("📷 Inquadra il QR del luogo") e timbra lì. I QR sono firmati con la tua password: nessuno li può falsificare.</p>
+    <h2>📍 Luoghi e 🚚 mezzi</h2>
+    <p class="sec-note">Un cartello per ogni sede, cantiere o mezzo (camion, furgone, taxi). Nessuno lo può falsificare.</p>
     <div id="placesLocked" class="note">Scrivi prima la tua password nel riquadro "I report dei dipendenti".</div>
     <div id="placesBox" class="hidden">
-      <p class="note" style="margin:6px 0">I dipendenti timbrano <b>solo</b> inquadrando uno di questi QR. Il primo QR inquadrato attiva anche l'app.</p>
       <label class="note" style="display:block;margin:6px 0"><input type="checkbox" id="optInvitati">
         <b>Solo dipendenti invitati</b> (consigliato): il cartello serve solo a timbrare; nessuno può registrarsi da solo.</label>
       <label class="note" style="display:block;margin:6px 0"><input type="checkbox" id="optGps">
@@ -313,128 +467,81 @@
           <button class="btn-small" id="placeMapBtn" type="button">🗺️ Scegli sulla mappa</button></div>
         <div><label class="field" for="placeRadius">Raggio</label>
           <select id="placeRadius"><option value="100">100 m</option><option value="200" selected>200 m</option><option value="500">500 m</option><option value="1000">1 km</option></select></div>
+        <label class="hidden" id="placeKmBox" style="align-self:center"><input type="checkbox" id="placeKm"> 🔢 Chiedi i km del contachilometri</label>
         <button class="primary" id="placeAdd">Aggiungi luogo</button>
       </div>
+      <p class="note">Hai mezzi (furgoni, camion, taxi)? Crea anche il <b>Deposito</b> (con la posizione): l'autista timbra lì all'inizio e alla fine
+        della giornata. Se vuoi, sul mezzo gli fai scrivere anche i <b>km</b> (spunta "Chiedi i km"). Così sai che è arrivato e quanti km ha fatto, senza seguirlo con il GPS.</p>
       <p class="note">Posizione: premi <b>🗺️ Scegli sulla mappa</b>, cerca l'indirizzo e tocca l'ingresso. Senza posizione il cartello è un "QR libero".
         Dopo la stampa, con il <b>QR di prova</b> controlli sul posto che la zona sia giusta.</p>
       <p id="placeError" class="bad" style="min-height:1.2em"></p>
       <div class="tablewrap"><table id="tPlaces"></table></div>
     </div>
   </section>
-
-  <section class="card hidden noprint" id="autoNews" style="border-color:#86efac;background:#f0fdf4">
-    <div class="row" style="justify-content:space-between"><b>📬 Arrivato in automatico</b><button class="btn-small" id="autoNewsClose">Ho visto</button></div>
-    <ul id="autoNewsList"></ul>
-  </section>
-
-  <section class="card hidden noprint" id="startCard">
-    <h2>🚀 Primi passi</h2>
-    <p class="muted" style="margin:0">Poche cose da fare una volta sola. Si spuntano da sole.</p>
-    <ol id="startList"></ol>
-  </section>
-
-  <div class="card hidden noprint" id="folderWarn" style="border:2px solid #f59e0b;background:#fffbeb">
-    ⚠️ <b>I tuoi dati sono solo in questo browser.</b> Collega la <b>cartella dei dati</b> (Desktop o Google Drive): se il computer si rompe non perdi niente.
-    <button class="primary btn-small" id="folderWarnBtn">📁 Collega adesso</button>
-  </div>
-
-  <section class="card hidden noprint" id="folderCard">
-    <h2>📁 Cartella dei dati</h2>
-    <p class="muted">Tutto si salva <b>da solo</b> in questa cartella (report, decisioni, dipendenti, cartelli, impostazioni), chiuso con la tua password.
-      Su un altro computer: "Apri la cartella dei dati" e la password, e ritrovi tutto.</p>
-    <p id="folderState"></p>
-    <button class="primary" id="folderPick">📁 Scegli la cartella</button>
-    <button class="hidden" id="folderReconnect">🔓 Ricollega la cartella</button>
-    <p class="note">Gli allegati delle email dei dipendenti: salvali nella sottocartella <b>"Report arrivati"</b>. All'apertura li leggo da solo.</p>
-  </section>
-
-  <section class="card hidden noprint" id="staffCard">
-    <h2>👷 I tuoi dipendenti</h2>
-    <p class="muted">Solo tu crei i dipendenti: scrivi i dati e mandagli l'<b>invito</b> (WhatsApp o QR). Lui lo tocca e Cartellino è già pronto, con i suoi dati.</p>
-    <div class="row" style="align-items:flex-end">
-      <label class="note">Nome<br><input id="newNome" autocomplete="off" style="width:140px"></label>
-      <label class="note">Cognome<br><input id="newCognome" autocomplete="off" style="width:150px"></label>
-      <label class="note">Codice fiscale<br><input id="newCf" autocomplete="off" maxlength="20" style="width:190px;text-transform:uppercase"></label>
-      <label class="note">Mansione<br><input id="newMansione" list="taskList" autocomplete="off" style="width:170px"></label>
-      <button class="primary big" id="newInvite">➕ Crea e invia l'invito</button>
+  <details class="card noprint hidden" id="moreSettings">
+    <summary>⚙️ Altre impostazioni (report a mano, cartella dei dati, copie)</summary>
+  <section class="card noprint" id="reportLinkCard" style="display:none">
+    <div class="row" style="justify-content:space-between">
+      <div><h2 style="margin:0">📥 Report a mano, cartella dei dati e copie</h2>
+        <p class="sec-note" style="margin:4px 0 0">Serve solo se NON usi "Ricevi tutto in automatico", o per una copia di sicurezza.</p></div>
+      <button data-goview="report">Apri</button>
     </div>
-    <label class="note" style="display:block;margin:6px 0"><input type="checkbox" id="newNoPhone"> <b>Senza telefono</b>: niente invito, le sue ore le scrivi tu (qui sotto).</label>
-    <details id="manualBox" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0">
-      <summary style="cursor:pointer;font-weight:700">✍️ Scrivi ore a mano (dipendente senza telefono, telefono rotto…)</summary>
-      <div class="row" style="align-items:flex-end;margin-top:8px">
-        <label class="note">Dipendente<br><select id="manCf" style="min-width:180px"></select></label>
-        <label class="note">Giorno<br><input id="manDate" type="date"></label>
-        <label class="note">Entrata<br><input id="manIn" type="time" value="08:00"></label>
-        <label class="note">Uscita<br><input id="manOut" type="time" value="17:00"></label>
-        <label class="note">Motivo<br><input id="manWhy" placeholder="es. senza telefono" style="width:180px"></label>
-        <button class="primary" id="manAdd">Aggiungi</button>
-      </div>
-      <p class="note">Resta sempre segnato "✍️ scritto dal datore" (anche nel file per il consulente): non è una timbratura del dipendente.</p>
-      <p id="manError" class="bad" style="min-height:1.2em"></p>
-    </details>
-    <datalist id="taskList"><option>Operaio Edile</option><option>Capocantiere</option><option>Elettricista</option><option>Termoidraulico</option><option>Impiegato Amministrativo</option><option>Operatore Sanitario</option><option>Manovale</option></datalist>
-    <p id="newError" class="bad" style="min-height:1.2em"></p>
-    <div class="tablewrap"><table id="tStaff"></table></div>
   </section>
-
-  <section class="card noprint" id="emptyHint" style="text-align:center">
-    <h2>Ancora nessun report</h2>
-    <p class="muted">Quando i dipendenti ti mandano i report, importali da <b>📥 Report</b>: qui comparirà tutto.</p>
-    <button class="primary" data-goview="report">📥 Vai ai report</button>
-  </section>
-
+  </details>
   <section class="card hidden noprint" id="autoCard">
     <h2>📬 Ricevi timbrature e richieste in automatico</h2>
-    <p class="muted">Se la accendi, i telefoni dei dipendenti mandano <b>da soli</b> timbrature, ferie e permessi subito dopo averli
-      fatti: tu li ritrovi qui quando apri Cartellino (ogni giorno, ogni settimana o a fine mese, come vuoi) e, se è aperto,
-      ti compare un avviso. Niente più report da chiedere a fine mese. Passano da una "cassetta postale" su internet
-      <b>chiusi a chiave</b>: nessuno li può leggere, solo tu con la tua password.</p>
+    <p class="sec-note">Timbrature e richieste arrivano <b>da sole</b>, e le tue risposte arrivano da sole ai dipendenti. Niente report, niente WhatsApp.
+      Viaggiano <b>chiusi a chiave</b>: li apri solo tu.</p>
     <label class="note" style="display:block;font-size:16px"><input type="checkbox" id="optAuto"> <b>Ricevi in automatico</b></label>
     <p id="autoState" class="note" style="min-height:1.2em"></p>
   </section>
 
   <section class="card hidden noprint" id="sosCard">
     <h2>🆘 Foglio di emergenza</h2>
-    <p class="muted">Se un giorno perdi la password, con questo foglio riapri <b>tutti</b> i dati e ne scegli una nuova
-      (i cartelli e i telefoni restano buoni). Stampalo e mettilo in cassaforte: chi ha il foglio può aprire i dati.</p>
+    <p class="sec-note">Serve se perdi la password: con il foglio riapri tutto. Stampalo e mettilo in cassaforte.</p>
     <p id="sosState"></p>
     <button class="primary" id="sosBtn">🖨️ Crea e stampa il foglio di emergenza</button>
   </section>
 
   <section class="card hidden noprint" id="rulesCard">
-    <h2>⏰ Orario di lavoro e consulente</h2>
-    <p class="muted">Si scrive una volta sola: serve per calcolare gli straordinari e per mandare il file al consulente.</p>
+    <h2>🏢 Dati della ditta</h2>
+    <p class="sec-note">L'orario si sceglie per ogni dipendente, sotto il suo nome (pagina Dipendenti).</p>
       <div class="row" style="margin-top:10px;align-items:flex-end">
-        <label class="note">Ore normali al giorno<br><input id="ruleOre" type="number" min="1" max="24" step="0.5" style="width:90px"></label>
-        <label class="note"><input id="ruleSabato" type="checkbox"> Si lavora anche il sabato</label>
-        <label class="note">Santo patrono (gg/mm)<br><input id="rulePatrono" placeholder="es. 29/06" style="width:110px"></label>
-        <label class="note">Email del consulente<br><input id="ruleEmail" type="email" placeholder="consulente@esempio.it" style="width:240px"></label>
-        <label class="note">Email dove i dipendenti mandano il report<br><input id="ruleReportEmail" type="email" placeholder="cartellini.ditta@gmail.com" style="width:260px"></label>
+        <label class="note">Avvisami se qualcuno non ha timbrato entro le<br><input id="ruleAlert" type="time" style="width:120px"></label>
+        <label class="note">Festa del patrono (gg/mm)<br><input id="rulePatrono" placeholder="es. 29/06" style="width:110px"></label>
+        <label class="note">Email del consulente (per mandargli il file)<br><input id="ruleEmail" type="email" placeholder="nome@esempio.it" style="width:260px"></label>
+        <label class="note" id="ruleReportEmailBox">Email dove i dipendenti mandano il report<br><input id="ruleReportEmail" type="email" placeholder="cartellini.ditta@gmail.com" style="width:260px"></label>
+        <span class="hidden"><input id="ruleOre" type="number"><input id="ruleSabato" type="checkbox"></span>
       </div>
+      <p id="ruleEmailError" class="bad" style="min-height:1.2em;margin:6px 0 0"></p>
       <p class="note">Oltre queste ore è <b>straordinario</b>. Il sabato (se non si lavora) è tutto straordinario; domeniche e feste sono <b>ore festive</b>; le <b>notturne</b> (22-6) sono già comprese. Il consulente applica il contratto (CCNL).</p>
   </section>
 
   <section class="card hidden" id="results">
     <div class="row" id="monthBar" style="justify-content:space-between;align-items:center">
       <label style="font-size:20px;font-weight:800">📅 <select id="month" style="width:auto;font-size:18px;font-weight:700"></select></label>
-      <div class="row noprint" style="align-items:center">
-        <button class="primary big" id="sendBtn">✉️ Invia al consulente</button>
-        <button class="btn-small" id="xlsxBtn">📊 Scarica Excel</button>
-        <button class="btn-small" id="pdfBtn">📄 PDF</button>
-      </div>
+    </div>
+    <div id="monthCheck" class="noprint"></div>
+    <div class="row noprint" id="sendRow" style="align-items:center;margin:4px 0 14px">
+      <button class="primary big" id="sendBtn">✉️ Manda TUTTO al consulente</button>
+      <span class="note">Altri formati:</span>
+      <button class="btn-small" id="xlsxBtn">📊 Scarica Excel</button>
+      <button class="btn-small" id="payBtn" title="Da importare nel programma paghe del consulente (Buffetti, Zucchetti, TeamSystem...)">📄 File per programma paghe</button>
+      <button class="btn-small" id="pdfBtn">📄 PDF</button>
     </div>
     <div class="stats" id="stats"></div>
     <div class="tabs noprint" role="tablist">
       <button data-tab="dash" class="active">🏠 Cruscotto</button>
       <button data-tab="summary">Riepilogo</button>
       <button data-tab="detail">Giorno per giorno</button>
-      <button data-tab="leaves">Assenze</button>
-      <button data-tab="checks">Controlli</button>
+      <button data-tab="leaves">Richieste</button>
+      <button data-tab="checks" class="hidden">⚠️ Controlli</button>
       <button data-tab="people">Dipendenti</button>
     </div>
     <div class="panel" data-panel="dash"><div id="dash"></div></div>
     <div class="panel hidden" data-panel="summary"><div class="tablewrap"><table id="tSummary"></table></div>
-      <p class="note">Ore calcolate solo su turni completi (ENTRATA + USCITA) con firma valida. Le assenze sono in giorni di calendario (quelle rifiutate non contano).</p></div>
+      <div id="calBox"></div>
+      <p class="note">Ore calcolate solo su turni completi (ENTRATA + USCITA) con firma valida. Le assenze sono in giorni di calendario (quelle rifiutate non contano). Ordinarie, festive e notturne: nel file Excel per il consulente.</p></div>
     <div class="panel hidden" data-panel="detail"><div class="tablewrap"><table id="tDetail"></table></div></div>
     <div class="panel hidden" data-panel="leaves"><div class="tablewrap"><table id="tLeaves"></table></div>
       <p class="note">Le note sulla malattia sono dati sanitari: mostrale solo a chi gestisce il personale.</p></div>
@@ -480,15 +587,17 @@
     <div class="card">
       <h2 id="sendTitle">Messaggio per il dipendente</h2>
       <p class="muted" id="sendText"></p>
-      <p class="note">Mandalo al dipendente: lo tocca (o lo incolla in Cartellino → 📩 Messaggio dall'azienda) e il suo telefono si aggiorna.
-      Il messaggio è firmato con la tua password: nessuno lo può falsificare.</p>
       <div class="row" style="margin:10px 0">
-        <button class="primary" id="sendCopy">📋 Copia il messaggio</button>
-        <button id="sendWa">WhatsApp</button>
+        <button class="primary" id="sendWa">💬 WhatsApp</button>
+        <button id="sendMail">✉️ Email</button>
+        <button id="sendCopy">📋 Copia</button>
         <button id="sendClose">Chiudi</button>
       </div>
-      <div style="text-align:center"><div id="sendQr"></div><p class="note">Se è in ufficio: lo inquadra con Cartellino → "Inquadra il QR".</p></div>
-      <p id="sendLink"></p>
+      <p class="note" style="margin:0"><a href="#" id="sendMoreBtn">Mostra il QR (se è qui in ufficio)</a></p>
+      <div id="sendMore" class="hidden">
+        <div style="text-align:center"><div id="sendQr"></div><p class="note">Lo inquadra con Cartellino → "Inquadra il QR".</p></div>
+        <p id="sendLink" class="note" style="word-break:break-all"></p>
+      </div>
     </div>
   </div>
 
@@ -3119,6 +3228,8 @@ var qrcode = function() {
     const attendances = [];
     const leaves = [];
     const corrections = [];
+    const confirmations = []; // "Confermo le mie ore" del dipendente
+    const caps = new Map(); // cf -> cosa sa fare la sua app (es. "saldoFerie")
     const issues = [];
     const seen = new Map();
     const devices = new Map(); // cf -> Set(impronte)
@@ -3148,12 +3259,16 @@ var qrcode = function() {
         if (!deviceUsers.has(fp)) deviceUsers.set(fp, new Set());
         deviceUsers.get(fp).add(c.cf);
       }
-      if (isIsoDateTime(c.exportedAt) && (!lastReport.has(c.cf) || c.exportedAt > lastReport.get(c.cf))) lastReport.set(c.cf, c.exportedAt);
+      if (isIsoDateTime(c.exportedAt) && (!lastReport.has(c.cf) || c.exportedAt > lastReport.get(c.cf))) {
+        lastReport.set(c.cf, c.exportedAt);
+        caps.set(c.cf, new Set(Array.isArray(c.caps) ? c.caps.filter((x) => typeof x === "string").slice(0, 20) : []));
+      }
 
       const all = [
         ...(Array.isArray(c.attendances) ? c.attendances : []).map((r) => ({ r, kind: "ATTENDANCE" })),
         ...(Array.isArray(c.leaveRequests) ? c.leaveRequests : []).map((r) => ({ r, kind: "LEAVE" })),
         ...(Array.isArray(c.corrections) ? c.corrections : []).map((r) => ({ r, kind: "CORRECTION" })),
+        ...(Array.isArray(c.confirmations) ? c.confirmations : []).map((r) => ({ r, kind: "CONFIRM" })),
       ];
       for (const { r, kind } of all) {
         if (!r || typeof r !== "object" || !isText(r.id) || typeof r.payload !== "string") {
@@ -3175,6 +3290,7 @@ var qrcode = function() {
           if (p.cf !== c.cf) problems.push("Codice Fiscale diverso da quello del report");
           if (p.tenantId !== c.tenantId) problems.push("azienda diversa");
           if (kind === "LEAVE" && p.kind !== "LEAVE_REQUEST") problems.push("tipo di record errato");
+          if (kind === "CONFIRM" && (p.kind !== "CONFIRM_MONTH" || !/^\d{4}-\d{2}$/.test(String(p.month || "")) || (p.esito !== "OK" && p.esito !== "NON_GIUSTO"))) problems.push("conferma non valida");
           if (kind === "CORRECTION" && (p.kind !== "CORRECTION" || (p.tipo !== "ANNULLA" && p.tipo !== "USCITA") || !isText(p.target) ||
             (p.tipo === "USCITA" && !isIsoDateTime(p.time)))) problems.push("correzione non valida");
           if (kind === "ATTENDANCE" && (!isIsoDateTime(p.timestamp) || (p.type !== "ENTRATA" && p.type !== "USCITA"))) {
@@ -3212,6 +3328,10 @@ var qrcode = function() {
         }
         const recName = p ? [p.lastName, p.firstName].filter(Boolean).join(" ") : "";
         const base = { id: r.id, cf: c.cf, name: recName || reportName || c.cf, valid, problems, devicePrint: fp };
+        if (kind === "CONFIRM") {
+          if (p) confirmations.push({ ...base, month: p.month, esito: p.esito, nota: String(p.nota || "").slice(0, 300), createdAt: p.createdAt || "" });
+          continue;
+        }
         if (kind === "CORRECTION") {
           if (p) corrections.push({ ...base, tipo: p.tipo, target: String(p.target || ""), time: p.tipo === "USCITA" ? p.time : null, reason: String(p.reason || ""), createdAt: p.createdAt || "" });
           continue;
@@ -3229,6 +3349,9 @@ var qrcode = function() {
             taskCustom: !!p.taskCustom,
             place: p.place && typeof p.place.nome === "string" ? { id: String(p.place.id || ""), nome: p.place.nome, tipo: p.place.tipo === "mezzo" ? "mezzo" : "luogo" } : null,
             geo: typeof p.geo === "string" && GEO_TEXT[p.geo] ? p.geo : null,
+            km: Number.isInteger(p.km) && p.km >= 0 && p.km < 10000000 ? p.km : null, // contachilometri del mezzo (se il datore li chiede)
+            // uscita durante la giornata: per servizio (lavoro), permesso/visita, personale
+            motivo: p.type === "USCITA" && ["SERVIZIO", "PERMESSO", "PERSONALE"].includes(p.motivo) ? p.motivo : null,
           });
           if (valid && geoProblem(p.geo) && GEO_TEXT[p.geo]) {
             issues.push({ cf: c.cf, id: r.id, text: `${p.type} del ${romeDate(p.timestamp)} ${romeTime(p.timestamp)}${p.place && p.place.nome ? ` a "${p.place.nome}"` : ""}: ${GEO_TEXT[p.geo]}.` });
@@ -3278,7 +3401,7 @@ var qrcode = function() {
     }
     attendances.sort((x, y) => x.timestamp.localeCompare(y.timestamp));
     leaves.sort((x, y) => x.startDate.localeCompare(y.startDate));
-    return { attendances, leaves, corrections, issues, devices, names, lastReport };
+    return { attendances, leaves, corrections, confirmations, caps, issues, devices, names, lastReport };
   }
 
   /**
@@ -3322,6 +3445,80 @@ var qrcode = function() {
     return out;
   }
 
+  /**
+   * USCITE DURANTE LA GIORNATA (motivo scelto dall'operaio quando timbra l'uscita):
+   * - SERVIZIO (per lavoro): l'uscita e il rientro dello stesso giorno spariscono, il turno e' continuo (ore lavorate);
+   * - PERMESSO (visita, permesso a ore): il tempo fuori e' un PERMESSO A ORE (non conta come ore da recuperare);
+   * - PERSONALE: tempo non lavorato (finisce nel saldo come ore da recuperare), come un'uscita normale.
+   * Restituisce le timbrature da usare per i turni e i permessi a ore { cf, name, date, minutes }.
+   */
+  function applyOutReasons(attendances, overrides) {
+    // overrides: decisioni del DATORE { "cf|idUscita": "SERVIZIO" | "NO" } (es. "Era per lavoro? Si'")
+    const ov = overrides || {};
+    const why = (a) => (a.type === "USCITA" && ov[a.cf + "|" + a.id] === "SERVIZIO" ? "SERVIZIO" : a.motivo);
+    const byCf = new Map();
+    for (const a of attendances || []) { if (!byCf.has(a.cf)) byCf.set(a.cf, []); byCf.get(a.cf).push(a); }
+    const drop = new Set(), permits = [], routes = new Map();
+    for (const list of byCf.values()) {
+      const ok = list.filter((a) => a.valid !== false).sort((x, y) => String(x.timestamp).localeCompare(String(y.timestamp)));
+      let head = null; // l'ENTRATA che apre il turno (per il GIRO dei luoghi: A -> B -> C)
+      for (let i = 0; i < ok.length - 1; i++) {
+        if (ok[i].type === "ENTRATA" && !drop.has(ok[i])) head = ok[i];
+        const a = ok[i], b = ok[i + 1];
+        const motivo = why(a);
+        if (a.type !== "USCITA" || b.type !== "ENTRATA" || !motivo) continue;
+        const da = romeDate(a.timestamp);
+        if (da !== romeDate(b.timestamp)) continue; // si rientra un altro giorno: e' una fine giornata
+        if (motivo === "SERVIZIO") {
+          drop.add(a); drop.add(b);
+          if (head) { if (!routes.has(head)) routes.set(head, []); routes.get(head).push({ out: a, back: b }); }
+        } else if (motivo === "PERMESSO") {
+          const min = Math.round((Date.parse(b.timestamp) - Date.parse(a.timestamp)) / 60000);
+          if (min > 0 && min < 1440) permits.push({ cf: a.cf, name: a.name, date: da, minutes: min, from: a.time || romeTime(a.timestamp), to: b.time || romeTime(b.timestamp) });
+        }
+      }
+    }
+    const stop = (a, end) => ({ time: a.time || romeTime(a.timestamp), place: (a.place && a.place.nome) || "", tipo: (a.place && a.place.tipo) || "luogo", geo: a.geo || null,
+      km: a.km != null ? a.km : null, kmEnd: end && end.km != null ? end.km : null });
+    const withRoute = (a) => {
+      const pairs = routes.get(a);
+      // tappa 1 = l'entrata; ogni uscita "per lavoro" chiude la tappa prima (km di arrivo), ogni rientro ne apre una nuova
+      const st = [stop(a, pairs[0].out)];
+      pairs.forEach((x, k) => st.push(stop(x.back, pairs[k + 1] ? pairs[k + 1].out : null)));
+      return { ...a, route: st };
+    };
+    return {
+      attendances: (attendances || []).filter((a) => !drop.has(a)).map((a) => (routes.has(a) ? withRoute(a) : a)),
+      permits,
+    };
+  }
+
+  /**
+   * "ERA PER LAVORO?": uscita SENZA motivo e rientro lo stesso giorno in un ALTRO luogo entro 4 ore.
+   * Quasi sempre e' uno spostamento tra cantieri in cui l'operaio non ha toccato "per lavoro":
+   * il datore decide con un clic (le ore del viaggio contano solo se dice Si').
+   */
+  function serviceCandidates(attendances, overrides) {
+    const ov = overrides || {};
+    const byCf = new Map();
+    for (const a of attendances || []) { if (a.valid === false) continue; if (!byCf.has(a.cf)) byCf.set(a.cf, []); byCf.get(a.cf).push(a); }
+    const out = [];
+    for (const list of byCf.values()) {
+      list.sort((x, y) => String(x.timestamp).localeCompare(String(y.timestamp)));
+      for (let i = 0; i < list.length - 1; i++) {
+        const a = list[i], b = list[i + 1];
+        if (a.type !== "USCITA" || b.type !== "ENTRATA" || a.motivo || a.correction || ov[a.cf + "|" + a.id]) continue;
+        if (romeDate(a.timestamp) !== romeDate(b.timestamp)) continue;
+        const pa = a.place && a.place.id, pb = b.place && b.place.id;
+        if (!pa || !pb || pa === pb) continue;
+        const min = Math.round((Date.parse(b.timestamp) - Date.parse(a.timestamp)) / 60000);
+        if (min < 0 || min > 240) continue;
+        out.push({ key: a.cf + "|" + a.id, cf: a.cf, name: a.name, date: romeDate(a.timestamp), outTime: a.time || romeTime(a.timestamp), outPlace: a.place.nome || "", inTime: b.time || romeTime(b.timestamp), inPlace: b.place.nome || "", minutes: min });
+      }
+    }
+    return out.sort((x, y) => (x.date + x.outTime).localeCompare(y.date + y.outTime));
+  }
+
   function buildShifts(attendances) {
     const byCf = new Map();
     for (const a of attendances) {
@@ -3350,8 +3547,26 @@ var qrcode = function() {
     return shifts;
   }
 
+  /** Km fatti nel turno con i mezzi: per ogni tappa su un mezzo, km di arrivo - km di partenza. */
+  function shiftKm(inRec, outRec) {
+    const stops = inRec && inRec.route && inRec.route.length > 1 ? inRec.route.map((x, k, arr) => (k === arr.length - 1 ? { ...x, kmEnd: outRec && outRec.km != null ? outRec.km : null } : x))
+      : inRec ? [{ km: inRec.km != null ? inRec.km : null, kmEnd: outRec && outRec.km != null ? outRec.km : null }] : [];
+    let total = null, bad = false, any = false;
+    for (const x of stops) {
+      if (x.km == null && x.kmEnd == null) continue;
+      any = true;
+      if (x.km == null || x.kmEnd == null) continue;
+      const d = x.kmEnd - x.km;
+      if (d < 0 || d > 1500) bad = true;
+      else total = (total || 0) + d;
+    }
+    return { any, total, bad, stops };
+  }
+
   function makeShift(cf, inRec, outRec, anomaly) {
     const ref = inRec || outRec;
+    const km = shiftKm(inRec, outRec);
+    if (!anomaly && km.bad) anomaly = "Km del mezzo da controllare (arrivo più basso della partenza o troppi km)";
     let minutes = null;
     if (inRec && outRec) minutes = Math.round((new Date(outRec.timestamp) - new Date(inRec.timestamp)) / 60000);
     if (minutes != null && minutes > LONG_SHIFT_MIN && !anomaly) anomaly = "Turno oltre 13 ore: da controllare";
@@ -3364,13 +3579,95 @@ var qrcode = function() {
       out: outRec ? outRec.time : "",
       minutes,
       task: (inRec || outRec).task,
-      place: (inRec && inRec.place && inRec.place.nome) || (outRec && outRec.place && outRec.place.nome) || "",
+      place: (inRec && inRec.route && inRec.route.length > 1
+        ? inRec.route.map((x) => x.place).filter((x, k, arr) => x && x !== arr[k - 1]).join(" → ") // es. "Cantiere A → Cantiere B"
+        : (inRec && inRec.place && inRec.place.nome) || (outRec && outRec.place && outRec.place.nome) || "") + (km.total != null ? ` (${km.total} km)` : ""),
       placeTipo: (inRec && inRec.place && inRec.place.tipo) || (outRec && outRec.place && outRec.place.tipo) || "",
       placeIds: [inRec && inRec.place && inRec.place.id, outRec && outRec.place && outRec.place.id].filter(Boolean),
+      route: inRec && inRec.route && inRec.route.length > 1 ? km.stops : null, // giro dei luoghi (uscite per lavoro)
+      kmIn: inRec && inRec.km != null ? inRec.km : null,
+      kmOut: outRec && outRec.km != null ? outRec.km : null,
+      km: km.total, // km fatti con i mezzi nel turno (null = non chiesti)
+      correction: (outRec && outRec.correction) || null, // "uscita dimenticata" indicata dal dipendente
       geoIn: inRec ? inRec.geo : null,
       geoOut: outRec ? outRec.geo : null,
       anomaly: anomaly || (outRec && outRec.pending ? "USCITA indicata dopo dal dipendente: da confermare" : null) || (geoProblem(inRec && inRec.geo) ? `Entrata: ${GEO_TEXT[inRec.geo]}` : geoProblem(outRec && outRec.geo) ? `Uscita: ${GEO_TEXT[outRec.geo]}` : null),
     };
+  }
+
+  const nextDay = (d) => new Date(Date.parse(d + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
+  /**
+   * TIPI DI ASSENZA (un solo elenco per tutto il programma): nome, voce per il programma paghe, parola per "Oggi"
+   * e priorita' se due assenze cadono lo stesso giorno (malattia e infortunio interrompono le ferie).
+   */
+  const LEAVE_INFO = {
+    FERIE: { label: "Ferie", voce: "FERIE", word: "in ferie", prio: 1 },
+    MALATTIA: { label: "Malattia", voce: "MALATTIA", word: "in malattia", prio: 3 },
+    INFORTUNIO: { label: "Infortunio", voce: "INFORTUNIO", word: "in infortunio", prio: 3 },
+    PERMESSO_SINDACALE_LEGGE_300_70: { label: "Permesso sindacale (L. 300/70)", voce: "PERMESSO SINDACALE", word: "in permesso sindacale", prio: 2 },
+    PERMESSO_104: { label: "Permesso Legge 104", voce: "PERMESSO 104", word: "in permesso 104", prio: 2 },
+    PERMESSO_RETRIBUITO: { label: "Permesso retribuito (ROL)", voce: "PERMESSO RETRIBUITO", word: "in permesso", prio: 2 },
+    PERMESSO_NON_RETRIBUITO: { label: "Permesso non retribuito", voce: "PERMESSO NON RETRIBUITO", word: "in permesso", prio: 2 },
+    LUTTO: { label: "Lutto / grave motivo familiare", voce: "LUTTO", word: "assente (lutto)", prio: 2 },
+    MATRIMONIO: { label: "Congedo matrimoniale", voce: "CONGEDO MATRIMONIALE", word: "in congedo matrimoniale", prio: 2 },
+    CONGEDO_PARENTALE: { label: "Congedo parentale / maternità / paternità", voce: "CONGEDO PARENTALE", word: "in congedo", prio: 2 },
+    DONAZIONE_SANGUE: { label: "Donazione di sangue", voce: "DONAZIONE SANGUE", word: "assente (donazione)", prio: 2 },
+  };
+  const LEAVE_PRIO = Object.fromEntries(Object.entries(LEAVE_INFO).map(([k, v]) => [k, v.prio]));
+  /**
+   * Toglie i DOPPIONI: se lo stesso dipendente ha richieste che si sovrappongono, ogni giorno conta una
+   * volta sola (malattia > permesso > ferie; a parita' vince la prima richiesta). Restituisce richieste
+   * "pulite", spezzate a pezzi di giorni consecutivi. Le richieste non valide restano fuori.
+   */
+  function dedupeLeaves(leaves) {
+    const byCf = new Map();
+    const sorted = (leaves || []).filter((l) => l && l.valid !== false && isIsoDate(l.startDate) && isIsoDate(l.endDate) && l.endDate >= l.startDate)
+      .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+    for (const l of sorted) {
+      if (!byCf.has(l.cf)) byCf.set(l.cf, new Map());
+      const days = byCf.get(l.cf);
+      for (let d = l.startDate, n = 0; d <= l.endDate && n < 400; d = nextDay(d), n++) {
+        const cur = days.get(d);
+        if (!cur || (LEAVE_PRIO[l.type] || 0) > (LEAVE_PRIO[cur.type] || 0)) days.set(d, l);
+      }
+    }
+    const out = [];
+    for (const days of byCf.values()) {
+      let seg = null;
+      for (const d of [...days.keys()].sort()) {
+        const l = days.get(d);
+        if (seg && seg.src === l && nextDay(seg.endDate) === d) { seg.endDate = d; continue; }
+        if (seg) out.push(seg.item(seg));
+        seg = { src: l, startDate: d, endDate: d, item: (x) => ({ ...x.src, startDate: x.startDate, endDate: x.endDate }) };
+      }
+      if (seg) out.push(seg.item(seg));
+    }
+    return out;
+  }
+  /** Richieste annullate dal dipendente: correzione ANNULLA che punta all'id di una SUA richiesta. */
+  function applyLeaveCancellations(data) {
+    const byKey = new Map();
+    for (const c of (data && data.corrections) || []) if (c.valid && c.tipo === "ANNULLA") byKey.set(c.cf + "|" + c.target, c);
+    const active = [], cancelled = [];
+    for (const l of (data && data.leaves) || []) {
+      const c = byKey.get(l.cf + "|" + l.id);
+      if (c) cancelled.push({ ...l, cancelledAt: c.createdAt || "", cancelReason: c.reason || "" });
+      else active.push(l);
+    }
+    if (data) { data.leaves = active; data.cancelledLeaves = cancelled; }
+    return data;
+  }
+  /** Per ogni richiesta: le ALTRE richieste dello stesso dipendente con giorni in comune (escluse le rifiutate). */
+  function leaveOverlaps(leaves, decisions) {
+    const dec = decisions || {};
+    const ok = (leaves || []).filter((l) => l.valid && !(dec[l.id] && dec[l.id].esito === "RIFIUTATA"));
+    const out = new Map();
+    for (const a of ok) for (const b of ok) {
+      if (a === b || a.cf !== b.cf || a.startDate > b.endDate || b.startDate > a.endDate) continue;
+      if (!out.has(a.id)) out.set(a.id, []);
+      out.get(a.id).push(b);
+    }
+    return out;
   }
 
   /** Giorni di calendario di [start,end] che cadono nel mese "YYYY-MM". */
@@ -3399,11 +3696,23 @@ var qrcode = function() {
     if (r && r.orePer && typeof r.orePer === "object") {
       for (const [cf, v] of Object.entries(r.orePer)) { const n = Number(v); if (n > 0 && n <= 24) orePer[cf] = n; }
     }
+    // sabato lavorativo per singolo dipendente: { cf: true/false } (se manca vale quello della ditta)
+    const sabatoPer = {};
+    if (r && r.sabatoPer && typeof r.sabatoPer === "object") {
+      for (const [cf, v] of Object.entries(r.sabatoPer)) if (typeof v === "boolean") sabatoPer[cf] = v;
+    }
+    // straordinari in BANCA ORE (si recuperano, non si pagano) per singolo dipendente: { cf: true }
+    const bancaOre = {};
+    if (r && r.bancaOre && typeof r.bancaOre === "object") {
+      for (const [cf, v] of Object.entries(r.bancaOre)) if (v === true) bancaOre[cf] = true;
+    }
     return {
       oreGiorno: o > 0 && o <= 24 ? o : DEFAULT_RULES.oreGiorno,
       sabato: !!(r && r.sabato),
       patrono: r && /^\d\d-\d\d$/.test(r.patrono || "") ? r.patrono : "",
       orePer,
+      sabatoPer,
+      bancaOre,
     };
   }
   /** Domenica di Pasqua (calendario gregoriano): [mese, giorno]. */
@@ -3425,11 +3734,12 @@ var qrcode = function() {
   }
   const weekday = (date) => new Date(date + "T12:00:00Z").getUTCDay(); // 0 = domenica
   /** "festivo" (domenica o festa), "riposo" (sabato se non si lavora) o "lavorativo". */
-  function dayKind(date, rules) {
+  function dayKind(date, rules, cf) {
     const r = normalizeRules(rules);
     const wd = weekday(date);
     if (wd === 0 || holidayName(date, r.patrono)) return "festivo";
-    if (wd === 6 && !r.sabato) return "riposo";
+    const sabato = cf && typeof r.sabatoPer[cf] === "boolean" ? r.sabatoPer[cf] : r.sabato;
+    if (wd === 6 && !sabato) return "riposo";
     return "lavorativo";
   }
   // Ora italiana (con ora legale/solare) di un istante, in minuti dalla mezzanotte
@@ -3483,7 +3793,7 @@ var qrcode = function() {
     for (const [cf, p] of out) {
       const ordMax = Math.round((r.orePer[cf] || r.oreGiorno) * 60);
       for (const [date, d] of Object.entries(p.days)) {
-        const kind = dayKind(date, r);
+        const kind = dayKind(date, r, cf);
         if (kind === "festivo") d.fest = d.tot;
         else if (kind === "riposo") d.str = d.tot;
         else { d.ord = Math.min(d.tot, ordMax); d.str = d.tot - d.ord; }
@@ -3492,11 +3802,58 @@ var qrcode = function() {
     return out;
   }
 
+  /**
+   * SALDO ORE di un dipendente tra due date (incluse): ore fatte - ore dovute (in minuti).
+   * Dovute: nei giorni lavorativi le SUE ore normali; niente nei giorni di riposo, nei festivi e nei
+   * giorni di assenza (ferie, malattia, permesso). Positivo = ha lavorato di piu'; negativo = da recuperare.
+   */
+  function hoursBalance({ cf, shifts, leaves, rules, from, to, permits }) {
+    const r = normalizeRules(rules);
+    const due = Math.round((r.orePer[cf] || r.oreGiorno) * 60);
+    const worked = new Map();
+    for (const s of shifts || []) if (s.cf === cf && s.minutes != null && s.date >= from && s.date <= to) worked.set(s.date, (worked.get(s.date) || 0) + s.minutes);
+    const away = new Set();
+    for (const l of dedupeLeaves((leaves || []).filter((l) => l.cf === cf))) for (let d = l.startDate, n = 0; d <= l.endDate && n < 400; d = nextDay(d), n++) away.add(d);
+    const permMin = new Map();
+    for (const pm of permits || []) if (pm.cf === cf) permMin.set(pm.date, (permMin.get(pm.date) || 0) + pm.minutes);
+    let dovute = 0, fatte = 0;
+    if (isIsoDate(from) && isIsoDate(to)) {
+      for (let d = from, n = 0; d <= to && n < 3700; d = nextDay(d), n++) {
+        if (dayKind(d, r, cf) === "lavorativo" && !away.has(d)) dovute += Math.max(0, due - (permMin.get(d) || 0));
+        fatte += worked.get(d) || 0;
+      }
+    }
+    return { dovute, fatte, saldo: fatte - dovute };
+  }
+
+  /**
+   * FERIE RIMASTE: il datore scrive quante ferie ha il dipendente in un certo giorno (base, baseDate) e,
+   * se vuole, quante se ne aggiungono ogni 1° gennaio (perYear). Si tolgono i giorni LAVORATIVI di ferie
+   * da baseDate in poi (anche quelle gia' chieste per il futuro; le rifiutate/annullate le toglie il chiamante).
+   */
+  function leaveBalance({ cf, leaves, rules, base, baseDate, perYear, today }) {
+    const r = normalizeRules(rules);
+    let total = Number(base) || 0;
+    if (Number(perYear) > 0 && isIsoDate(baseDate) && isIsoDate(today)) {
+      for (let y = Number(baseDate.slice(0, 4)) + 1; y <= Number(today.slice(0, 4)); y++) total += Number(perYear);
+    }
+    let used = 0;
+    for (const l of dedupeLeaves((leaves || []).filter((l) => l.cf === cf))) {
+      if (l.type !== "FERIE") continue;
+      for (let d = l.startDate, n = 0; d <= l.endDate && n < 400; d = nextDay(d), n++) {
+        if (isIsoDate(baseDate) && d < baseDate) continue;
+        if (dayKind(d, r, cf) === "lavorativo") used++;
+      }
+    }
+    return { total, used, left: total - used };
+  }
+
   /** Riepilogo per il consulente del lavoro, per dipendente, nel mese indicato. */
-  function monthlySummary(shifts, leaves, month, rules) {
+  function monthlySummary(shifts, leaves, month, rules, permits) {
+    leaves = dedupeLeaves(leaves);
     const rows = new Map();
     const row = (cf, name) => {
-      if (!rows.has(cf)) rows.set(cf, { cf, name: name || cf, days: new Set(), minutes: 0, shifts: 0, anomalies: 0, ferie: 0, malattia: 0, sindacale: 0, ord: 0, str: 0, fest: 0, nott: 0 });
+      if (!rows.has(cf)) rows.set(cf, { cf, name: name || cf, days: new Set(), minutes: 0, shifts: 0, anomalies: 0, ferie: 0, malattia: 0, sindacale: 0, altri: 0, perOre: 0, ord: 0, str: 0, fest: 0, nott: 0 });
       return rows.get(cf);
     };
     for (const s of shifts) {
@@ -3521,7 +3878,9 @@ var qrcode = function() {
       if (l.type === "FERIE") r.ferie += d;
       else if (l.type === "MALATTIA") r.malattia += d;
       else if (l.type === "PERMESSO_SINDACALE_LEGGE_300_70") r.sindacale += d;
+      else r.altri += d; // 104, ROL, lutto, matrimonio, congedi, infortunio...
     }
+    for (const pm of permits || []) if (pm.date.startsWith(month)) row(pm.cf, pm.name).perOre += pm.minutes;
     return [...rows.values()]
       .map((r) => ({ ...r, days: r.days.size }))
       .sort((a, b) => a.name.localeCompare(b.name, "it"));
@@ -3626,7 +3985,7 @@ var qrcode = function() {
    * QR firmato di un luogo di lavoro. Il telefono lo verifica (src/lib/place.ts, readPlace):
    * un dipendente non può fabbricare un QR con un'altra posizione.
    */
-  async function createPlace(companyKey, { tenantId, id, nome, lat, lng, r, gps, tipo, azienda }) {
+  async function createPlace(companyKey, { tenantId, id, nome, lat, lng, r, gps, tipo, azienda, km }) {
     const name = String(nome || "").replace(/\s+/g, " ").trim();
     // Dati dell'azienda nel QR: la prima volta il QR del luogo ATTIVA anche l'app (un solo QR per tutto).
     const az = azienda ? { az: String(azienda.name || "").slice(0, 80), col: String(azienda.color || "").replace(/^#/, ""), chiave: companyKey.publicKeyHex, ...(azienda.soloInvitati ? { inv: 1 } : {}) } : {};
@@ -3634,8 +3993,8 @@ var qrcode = function() {
     if (tipo === "mezzo") {
       // camion, autobus, furgone: si muove, quindi niente coordinate e niente GPS
       const vid = id || randomHex(8);
-      const signedV = await signCompanyData(companyKey, { v: 1, t: tenantId, k: "luogo", tipo: "mezzo", id: vid, nome: name, ...az });
-      return { id: vid, nome: name, tipo: "mezzo", lat: 0, lng: 0, r: 0, gps: false, ...signedV };
+      const signedV = await signCompanyData(companyKey, { v: 1, t: tenantId, k: "luogo", tipo: "mezzo", id: vid, nome: name, ...(km ? { km: 1 } : {}), ...az });
+      return { id: vid, nome: name, tipo: "mezzo", lat: 0, lng: 0, r: 0, gps: false, km: !!km, ...signedV };
     }
     if (lat == null && lng == null) {
       // sede senza coordinate: vale il QR, niente controllo posizione
@@ -3766,6 +4125,64 @@ var qrcode = function() {
     return "﻿" + [header, ...rows].map((r) => r.map(cell).join(";")).join("\r\n");
   }
 
+  // ------------------------------------------------------ file per i PROGRAMMI PAGHE (CSV da importare)
+  /**
+   * Una riga per dipendente, per giorno, per voce: il formato piu' facile da importare nei programmi paghe
+   * (Buffetti, Zucchetti, TeamSystem, Inaz, Ranocchi...: il consulente collega le colonne una volta sola).
+   * Voci: ORDINARIE, STRAORDINARIO, FESTIVE, NOTTURNE (di cui), FERIE, MALATTIA, PERMESSO SINDACALE.
+   * Le assenze contano solo nei giorni lavorativi di quella persona, con le sue ore al giorno.
+   * leaves: solo le assenze da contare (il chiamante toglie quelle rifiutate).
+   */
+  const PAY_LEAVE = Object.fromEntries(Object.entries(LEAVE_INFO).map(([k, v]) => [k, v.voce]));
+  function payrollRows({ month, shifts, leaves, rules, permits }) {
+    leaves = dedupeLeaves(leaves);
+    const r = normalizeRules(rules);
+    const byDay = hoursByDay(shifts, month, r);
+    const rows = [];
+    const names = new Map();
+    for (const s of shifts) if (s.cf && s.name) names.set(s.cf, s.name);
+    for (const l of leaves || []) if (l.cf && l.name && !names.has(l.cf)) names.set(l.cf, l.name);
+    const add = (cf, date, voce, minutes) => {
+      if (!minutes) return;
+      rows.push({ cf, name: names.get(cf) || cf, date, voce, minutes });
+    };
+    for (const [cf, p] of byDay) {
+      for (const [date, d] of Object.entries(p.days)) {
+        add(cf, date, "ORDINARIE", d.ord);
+        add(cf, date, r.bancaOre[cf] ? "BANCA ORE" : "STRAORDINARIO", d.str);
+        add(cf, date, "FESTIVE", d.fest);
+        add(cf, date, "NOTTURNE", d.nott);
+      }
+    }
+    const [y, m] = month.split("-").map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    for (const l of leaves || []) {
+      const voce = PAY_LEAVE[l.type];
+      if (!voce || l.valid === false) continue;
+      const perDay = Math.round((r.orePer[l.cf] || r.oreGiorno) * 60);
+      for (let g = 1; g <= last; g++) {
+        const date = `${month}-${String(g).padStart(2, "0")}`;
+        if (date < l.startDate || date > l.endDate) continue;
+        if (dayKind(date, r, l.cf) !== "lavorativo") continue;
+        add(l.cf, date, voce, perDay);
+      }
+    }
+    for (const pm of permits || []) if (pm.date.startsWith(month)) add(pm.cf, pm.date, "PERMESSO ORE", pm.minutes);
+    const order = ["ORDINARIE", "STRAORDINARIO", "BANCA ORE", "FESTIVE", "NOTTURNE", "PERMESSO ORE", ...Object.values(LEAVE_INFO).map((v) => v.voce)];
+    rows.sort((a, b) => a.name.localeCompare(b.name, "it") || a.cf.localeCompare(b.cf) || a.date.localeCompare(b.date) || order.indexOf(a.voce) - order.indexOf(b.voce));
+    return rows;
+  }
+  /** Testo CSV (";" e virgola decimale, come vogliono i programmi italiani). */
+  function payrollCsv(args) {
+    const it = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+    const dec = (min) => (Math.round((min / 60) * 100) / 100).toFixed(2).replace(".", ",");
+    const hm = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+    return toCSV(
+      ["Codice fiscale", "Dipendente", "Data", "Voce", "Ore", "Ore (hh:mm)"],
+      payrollRows(args).map((x) => [x.cf, x.name, it(x.date), x.voce, dec(x.minutes), hm(x.minutes)])
+    );
+  }
+
   // ------------------------------------------------------ file Excel (.xlsx) per il consulente del lavoro
   const hoursNum = (min) => (min ? Math.round((min / 60) * 100) / 100 : 0);
   const LEAVE_ROWS = [["FERIE", "Ferie (giorni)"], ["MALATTIA", "Malattia (giorni)"], ["PERMESSO_SINDACALE_LEGGE_300_70", "Permessi sindacali (giorni)"]];
@@ -3774,21 +4191,22 @@ var qrcode = function() {
    * I fogli del file per il consulente: Riepilogo, Foglio presenze (giorno per giorno), Timbrature, Note.
    * leaves: solo le assenze da contare (il chiamante toglie quelle rifiutate).
    */
-  function consultantSheets({ companyName, month, shifts, leaves, rules }) {
+  function consultantSheets({ companyName, month, shifts, leaves, rules, permits }) {
+    leaves = dedupeLeaves(leaves);
     const r = normalizeRules(rules);
     const [y, mo] = month.split("-").map(Number);
     const nDays = new Date(Date.UTC(y, mo, 0)).getUTCDate();
     const dates = Array.from({ length: nDays }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
-    const summary = monthlySummary(shifts, leaves, month, r);
+    const summary = monthlySummary(shifts, leaves, month, r, permits);
     const byDay = hoursByDay(shifts, month, r);
     const leaveOn = (cf, type, date) => leaves.some((l) => l.valid && l.cf === cf && l.type === type && l.startDate <= date && l.endDate >= date);
     const fmt = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
     const riepilogo = [
       ["Cognome e nome", "Codice fiscale", "Giorni lavorati", "Ore ordinarie", "Ore straordinarie", "Ore festive", "di cui notturne", "Ore totali",
-        "Ferie (gg)", "Malattia (gg)", "Permessi sindacali (gg)", "Turni da controllare"],
+        "Ferie (gg)", "Malattia (gg)", "Permessi sindacali (gg)", "Turni da controllare", "Altri permessi e congedi (gg)", "Permessi a ore (h)"],
       ...summary.map((s) => [s.name, s.cf, s.days, hoursNum(s.ord), hoursNum(s.str), hoursNum(s.fest), hoursNum(s.nott), hoursNum(s.minutes),
-        s.ferie, s.malattia, s.sindacale, s.anomalies]),
+        s.ferie, s.malattia, s.sindacale, s.anomalies, s.altri, hoursNum(s.perOre)]),
     ];
     const WD = ["D", "L", "M", "M", "G", "V", "S"];
     const foglio = [
@@ -3802,14 +4220,22 @@ var qrcode = function() {
         foglio.push([s.name, s.cf, label, ...vals.map((v) => (v ? v : null)), Math.round(vals.reduce((a, b) => a + (b || 0), 0) * 100) / 100]);
       };
       line("Ore ordinarie", (d) => hoursNum(days[d] && days[d].ord));
-      line("Ore straordinarie", (d) => hoursNum(days[d] && days[d].str));
+      line(r.bancaOre[s.cf] ? "Straordinari in BANCA ORE (non pagare)" : "Ore straordinarie", (d) => hoursNum(days[d] && days[d].str));
       line("Ore festive", (d) => hoursNum(days[d] && days[d].fest));
       for (const [type, label] of LEAVE_ROWS) line(label, (d) => (leaveOn(s.cf, type, d) ? 1 : 0));
+      // gli altri tipi (104, ROL, lutto...) solo se ci sono quel mese: il foglio resta pulito
+      for (const [type, info] of Object.entries(LEAVE_INFO)) {
+        if (LEAVE_ROWS.some(([t]) => t === type) || !dates.some((d) => leaveOn(s.cf, type, d))) continue;
+        line(`${info.label} (giorni)`, (d) => (leaveOn(s.cf, type, d) ? 1 : 0));
+      }
+      const pmDay = new Map();
+      for (const pm of permits || []) if (pm.cf === s.cf) pmDay.set(pm.date, (pmDay.get(pm.date) || 0) + pm.minutes);
+      if ([...pmDay.keys()].some((d) => d.startsWith(month))) line("Permessi a ore (h)", (d) => hoursNum(pmDay.get(d)));
     }
     const timbrature = [
       ["Data", "Cognome e nome", "Codice fiscale", "Entrata", "Uscita", "Ore", "Tipo di giorno", "Luogo", "Mansione", "Note"],
       ...shifts.filter((s) => s.date.startsWith(month)).map((s) => [fmt(s.date), s.name, s.cf, s.in, s.out, s.minutes == null ? null : hoursNum(s.minutes),
-        dayKind(s.date, r) === "festivo" ? holidayName(s.date, r.patrono) || "Domenica" : dayKind(s.date, r) === "riposo" ? "Sabato (riposo)" : "Lavorativo",
+        dayKind(s.date, r, s.cf) === "festivo" ? holidayName(s.date, r.patrono) || "Domenica" : dayKind(s.date, r, s.cf) === "riposo" ? "Sabato (riposo)" : "Lavorativo",
         s.place || "", s.task || "", s.manual ? `Scritto dal datore${s.motivo ? ": " + s.motivo : ""}` : s.anomaly || ""]),
     ];
     const note = [
@@ -3820,6 +4246,7 @@ var qrcode = function() {
       ["Ore ordinarie al giorno", r.oreGiorno],
       ...Object.entries(r.orePer).filter(([cf]) => summary.some((x) => x.cf === cf)).map(([cf, n]) => [`  di cui ${(summary.find((x) => x.cf === cf) || {}).name || cf}`, `${String(n).replace(".", ",")} ore al giorno (part-time)`]),
       ["Si lavora il sabato", r.sabato ? "sì" : "no (ore del sabato = straordinario)"],
+      ...Object.entries(r.sabatoPer).filter(([cf, v]) => v !== r.sabato && summary.some((x) => x.cf === cf)).map(([cf, v]) => [`  ${(summary.find((x) => x.cf === cf) || {}).name || cf}`, v ? "lavora il sabato" : "non lavora il sabato (ore del sabato = straordinario)"]),
       ["Santo patrono", r.patrono ? `${r.patrono.slice(3)}/${r.patrono.slice(0, 2)}` : "non indicato"],
       ["Come sono calcolate", "Ore in decimali (7,5 = 7 ore e 30 minuti), solo turni completi con firma digitale valida. Domeniche e festivi = ore festive. Notturne = ore tra le 22 e le 6 (già comprese nelle altre colonne)."],
       ["Da verificare", "Le regole del contratto collettivo (CCNL) le applica il consulente: questo file riporta le ore registrate."],
@@ -3946,9 +4373,19 @@ var qrcode = function() {
     buildXlsx,
     crc32,
     leaveDaysInMonth,
+    LEAVE_INFO,
+    applyOutReasons,
+    serviceCandidates,
+    hoursBalance,
+    leaveBalance,
+    dedupeLeaves,
+    applyLeaveCancellations,
+    leaveOverlaps,
     formatMinutes,
     formatHoursDecimal,
     toCSV,
+    payrollRows,
+    payrollCsv,
     romeDate,
     romeTime,
   };
@@ -3964,11 +4401,11 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202611231003"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202611300945"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const LEAVE_LABEL = { FERIE: "Ferie", MALATTIA: "Malattia", PERMESSO_SINDACALE_LEGGE_300_70: "Permesso sindacale (L. 300/70)" };
+  const LEAVE_LABEL = Object.fromEntries(Object.entries(L.LEAVE_INFO).map(([k, v]) => [k, v.label])); // ferie, malattia, 104, lutto...
   const MONTHS = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
   const monthLabel = (m) => { const [y, mm] = m.split("-"); return `${MONTHS[Number(mm) - 1]} ${y}`; };
   const fmtDate = (d) => { const [y, m, dd] = d.split("-"); return `${dd}/${m}/${y}`; };
@@ -4035,11 +4472,14 @@ var qrcode = function() {
       const now = new Date();
       const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
       const scad = e && /^\d{4}-\d{2}-\d{2}$/.test(e.scadenza || "") ? e.scadenza : null;
+      // numero massimo di dipendenti del contratto (deciso da Digital Valut nell'elenco clienti)
+      state.planMax = e && Number(e.dipendenti) > 0 ? Number(e.dipendenti) : 0;
+      if (state.key) { try { renderStaff(); } catch { /* elenco non ancora pronto */ } } // l'elenco solo dopo la password
       if (!e || e.stato !== "attivo" || (scad && today > scad)) {
         set("bad", `⛔ <b>Licenza ${scad && today > scad ? "scaduta il " + fmtDate(scad) : "non attiva"}</b>: i telefoni dei dipendenti sono bloccati. Contatta Digital Valut per rinnovarla.`);
         return;
       }
-      if (!scad) { set("ok", "✓ <b>Licenza attiva</b>."); return; }
+      if (!scad) { box.classList.add("hidden"); return; } // tutto a posto: niente scritta in piu'
       const daysLeft = Math.round((Date.UTC(+scad.slice(0, 4), +scad.slice(5, 7) - 1, +scad.slice(8, 10)) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
       if (e.prova) {
         set(daysLeft <= 7 ? "warn" : "ok", `🎁 <b>Prova gratuita</b> fino al ${fmtDate(scad)}: mancano <b>${daysLeft} ${daysLeft === 1 ? "giorno" : "giorni"}</b>. Per continuare dopo la prova firma il contratto con Digital Valut.`);
@@ -4047,7 +4487,7 @@ var qrcode = function() {
       }
       const days = Math.round((Date.UTC(+scad.slice(0, 4), +scad.slice(5, 7) - 1, +scad.slice(8, 10)) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
       if (days <= 30) set("warn", `⚠️ <b>La licenza scade il ${fmtDate(scad)}</b> (tra ${days} ${days === 1 ? "giorno" : "giorni"}). Contatta Digital Valut per rinnovarla: dopo quella data i telefoni si bloccano.`);
-      else set("ok", `✓ <b>Licenza attiva fino al ${fmtDate(scad)}</b>.`);
+      else box.classList.add("hidden");
     } catch {
       box.classList.add("hidden"); // senza internet non si può verificare: nessun avviso
     }
@@ -4069,6 +4509,7 @@ var qrcode = function() {
 
   // ---------------------------------------------------------- menù: una pagina alla volta
   function setView(v) {
+    if (document.body.classList.contains("person-open") && v !== "dipendenti") { document.body.classList.remove("person-open"); state.personCf = null; }
     document.body.dataset.view = v;
     document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
     if (v === "mese") {
@@ -4077,7 +4518,7 @@ var qrcode = function() {
     }
     window.scrollTo(0, 0);
   }
-  document.querySelectorAll("#nav button").forEach((b) => (b.onclick = () => setView(b.dataset.view)));
+  document.querySelectorAll("#nav button").forEach((b) => (b.onclick = () => { if (b.dataset.view === "dipendenti" && state.personCf) closePerson(); setView(b.dataset.view); }));
   document.addEventListener("click", (e) => { const g = e.target.closest("[data-goview]"); if (g) setView(g.dataset.goview); });
 
   // ---------------------------------------------------------- prima volta
@@ -4140,6 +4581,7 @@ var qrcode = function() {
       checkLicense();
       unlocked();
       setView("qr");
+      void enableAutoForNewCompany(); // "tutto in automatico" acceso da subito (se c'e' internet)
     } catch (e) {
       err(e.message || "Errore imprevisto");
     } finally {
@@ -4148,6 +4590,7 @@ var qrcode = function() {
     }
   };
 
+  $("printBtnTop").onclick = () => $("printBtn").click();
   $("printBtn").onclick = () => { if (state.company) { state.company.cartelloStampato = new Date().toISOString(); save(state.company); renderStart(); } window.print(); };
   $("resetLink").onclick = (e) => {
     e.preventDefault();
@@ -4366,6 +4809,7 @@ var qrcode = function() {
     document.body.classList.toggle("hasdata", any);
     if (!any) { $("results").classList.add("hidden"); return; }
     state.data = await L.processReports(state.contents);
+    L.applyLeaveCancellations(state.data); // richieste annullate dal dipendente: fuori dai conti, restano visibili come "annullate"
     filterAuthorized(state.data);
     state.shifts = buildAllShifts();
     const months = new Set();
@@ -4376,8 +4820,12 @@ var qrcode = function() {
     $("month").innerHTML = sorted.map((m) => `<option value="${m}" ${m === state.month ? "selected" : ""}>${monthLabel(m)}</option>`).join("");
     $("results").classList.remove("hidden");
     safeRender();
+    renderToday();
+    void archiveMonths();
   }
   function safeRender() {
+    try { renderStaff(); } catch { /* niente */ }
+    try { renderPerson(); } catch { /* niente */ }
     try { render(); } catch { showError("Non riesco a mostrare la tabella per questo mese. Prova a scegliere un altro mese o a ricaricare la pagina."); }
   }
   $("month").onchange = () => { state.month = $("month").value; safeRender(); };
@@ -4398,12 +4846,16 @@ var qrcode = function() {
 
   function placeCell(s) {
     const pill = (g) => !g ? "" : `<span class="pill ${g === "SUL_POSTO" ? "ok" : "bad"}">${esc(L.GEO_TEXT[g] || g)}</span>`;
+    const kmPart = (a, z) => (a != null || z != null ? ` <small>🔢 ${a != null ? a : "?"}→${z != null ? z : "?"}</small>` : "");
+    const kmTot = s.km != null ? ` · <b>${s.km} km</b>` : "";
+    if (s.route) return `📍 ${s.route.map((x) => `${x.tipo === "mezzo" ? "🚚 " : ""}${esc(x.place || "?")} <small>${esc(x.time)}</small>${kmPart(x.km, x.kmEnd)}`).join(" → ")}${s.out ? ` <small>(esce ${esc(s.out)})</small>` : ""}${kmTot}`;
     if (!s.place) return state.company.soloQr ? `<span class="pill bad">senza QR del luogo</span>` : "";
-    return `${s.placeTipo === "mezzo" ? "🚚" : "📍"} ${esc(s.place)} ${pill(s.geoIn)}${s.geoOut && s.geoOut !== s.geoIn ? " " + pill(s.geoOut) : ""}`;
+    return `${s.placeTipo === "mezzo" ? "🚚" : "📍"} ${esc(s.place)}${kmPart(s.kmIn, s.kmOut)} ${pill(s.geoIn)}${s.geoOut && s.geoOut !== s.geoIn ? " " + pill(s.geoOut) : ""}`;
   }
 
-  function decisionCell(l) {
+  function decisionCell(l, onlyStatus) {
     if (!l.valid) return "";
+    if (onlyStatus && !decisions()[l.id]) return `<span class="pill warn">Da decidere</span> <a href="#" data-goview="oggi">in Oggi ›</a>`;
     const d = decisions()[l.id];
     const ids = `data-id="${esc(l.id)}" data-cf="${esc(l.cf)}"`;
     if (d) {
@@ -4435,8 +4887,24 @@ var qrcode = function() {
     const monthStart = thisMonth + "-01";
     const noReport = cfs.filter((cf) => !(pe[cf] && pe[cf].uscito) && (!d.lastReport.get(cf) || ymd(new Date(d.lastReport.get(cf))) < monthStart));
     const todo = [];
+    const ovs = L.leaveOverlaps(d.leaves, dec);
+    const ovText = (l) => {
+      const others = ovs.get(l.id) || [];
+      if (!others.length) return "";
+      const o = others[0], st = dec[o.id] ? (dec[o.id].esito === "APPROVATA" ? "già approvata" : "") : "in attesa";
+      return o.type === l.type
+        ? `<br><span class="pill bad">⚠️ Doppione</span> <small>ha già chiesto ${esc((LEAVE_LABEL[o.type] || o.type).toLowerCase())} dal ${fmtDate(o.startDate)} al ${fmtDate(o.endDate)}${st ? " (" + st + ")" : ""}: i giorni in comune contano una volta sola.</small>`
+        : `<br><span class="pill warn">⚠️ Giorni in comune</span> <small>con ${esc((LEAVE_LABEL[o.type] || o.type).toLowerCase())} dal ${fmtDate(o.startDate)} al ${fmtDate(o.endDate)}${st ? " (" + st + ")" : ""}${l.type === "MALATTIA" ? ": la malattia interrompe le ferie" : ""}.</small>`;
+    };
+    const ferieText = (l) => {
+      if (l.type !== "FERIE") return "";
+      const f = ferieOf(l.cf);
+      if (!f) return "";
+      return f.left < 0 ? `<br><span class="pill bad">⚠️ Ferie finite</span> <small>se approvi va sotto di ${-f.left} ${-f.left === 1 ? "giorno" : "giorni"}</small>`
+        : `<br><small>🏖️ se approvi, gli restano <b>${f.left}</b> ${f.left === 1 ? "giorno" : "giorni"} di ferie</small>`;
+    };
     for (const l of pending) {
-      todo.push(`<li${isUrgent(l) ? ' style="background:#fef9c3;border-radius:8px;padding-left:8px"' : ""}>${isUrgent(l) ? '<span class="pill bad">⚡ URGENTE</span> ' : ""}<span class="pill warn">Da decidere</span> <b>${esc(nameOf(l.cf))}</b> — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}
+      todo.push(`<li${isUrgent(l) ? ' style="background:#fef9c3;border-radius:8px;padding-left:8px"' : ""}>${isUrgent(l) ? '<span class="pill bad">⚡ URGENTE</span> ' : ""}<span class="pill warn">Da decidere</span> <b>${esc(nameOf(l.cf))}</b> — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}${ferieText(l)}${ovText(l)}
         <span style="flex:1"></span><button class="btn-ok" data-act="approve" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✓ Approva</button>
         <button class="btn-no" data-act="reject" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✗ Rifiuta</button></li>`);
     }
@@ -4445,9 +4913,22 @@ var qrcode = function() {
         <span style="flex:1"></span><button class="btn-ok" data-act="corr-ok" data-id="${esc(c.id)}" data-cf="${esc(c.cf)}">✓ Accetta</button>
         <button class="btn-no" data-act="corr-no" data-id="${esc(c.id)}" data-cf="${esc(c.cf)}">✗ Rifiuta</button></li>`);
     }
+    for (const c of serviceAsks()) {
+      todo.push(`<li><span class="pill warn">🧾 Era per lavoro?</span> <b>${esc(nameOf(c.cf))}</b> il ${esc(fmtDate(c.date))} è uscito da <b>${esc(c.outPlace)}</b> alle ${esc(c.outTime)} ed è entrato a <b>${esc(c.inPlace)}</b> alle ${esc(c.inTime)} (${c.minutes} min)
+        <span style="flex:1"></span><button class="btn-ok" data-act="svc-yes" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}">✓ Sì, conta il viaggio</button>
+        <button class="btn-no" data-act="svc-no" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}">No</button></li>`);
+    }
     for (const cf of noReport) todo.push(`<li><span class="pill warn">Report</span> <b>${esc(nameOf(cf))}</b> non ha ancora mandato il report di questo mese.</li>`);
     if (issues.length) todo.push(`<li><span class="pill bad">${issues.length}</span> ${issues.length === 1 ? "cosa da controllare" : "cose da controllare"} (timbrature lontane, dati modificati, registrazioni mancanti…)
       <span style="flex:1"></span><button class="btn-small" data-goto="checks">Vedi</button></li>`);
+    const recentCancel = ymd(new Date(Date.now() - 14 * 86400000));
+    for (const c of (d.confirmations || []).filter((x) => x.valid && x.esito === "NON_GIUSTO" && shown(x.cf) && String(x.createdAt).slice(0, 10) >= recentCancel)) {
+      todo.push(`<li><span class="pill bad">✋ Ore non giuste</span> <b>${esc(nameOf(c.cf))}</b> dice che le ore di ${esc(monthLabel(c.month))} non sono giuste: «${esc(c.nota)}»
+        <span style="flex:1"></span><button class="btn-small" data-person="${esc(c.cf)}">Apri la cartella</button></li>`);
+    }
+    for (const l of (d.cancelledLeaves || []).filter((x) => shown(x.cf) && String(x.cancelledAt || "").slice(0, 10) >= recentCancel)) {
+      todo.push(`<li class="done"><span class="pill">↩️ Annullata dal dipendente</span> ${esc(nameOf(l.cf))} — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}${dec[l.id] && dec[l.id].esito === "APPROVATA" ? " (era approvata)" : ""}</li>`);
+    }
     for (const l of decided) {
       const ok = dec[l.id].esito === "APPROVATA";
       todo.push(`<li class="done"><span class="pill ${ok ? "ok" : "bad"}">${ok ? "✓ Approvata" : "✗ Rifiutata"}</span> ${esc(nameOf(l.cf))} — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}</li>`);
@@ -4502,9 +4983,8 @@ var qrcode = function() {
     }).join("")}</tr>`).join("");
     const legend = '<div class="legend"><span style="--c:#bbf7d0">Lavorato</span><span style="--c:#fde68a">Da controllare (A)</span><span style="--c:#bfdbfe">Ferie (F)</span><span style="--c:#fecaca">Malattia (M)</span><span style="--c:#e9d5ff">Permesso (P)</span></div>';
 
-    $("dash").innerHTML = todoHtml +
-      `<h3 style="font-size:17px;margin:4px 0 10px">👷 Dipendenti</h3><div class="people">${cards || '<p class="empty">Nessun dipendente.</p>'}</div>` +
-      `<h3 style="font-size:17px;margin:4px 0 6px">📅 Calendario del mese</h3>${legend}<div class="tablewrap"><table class="cal">${head}${rows}</table></div>`;
+    $("dash").innerHTML = todoHtml;
+    $("calBox").innerHTML = `<h3 style="font-size:17px;margin:18px 0 6px">📅 Calendario del mese</h3>${legend}<div class="tablewrap"><table class="cal">${head}${rows}</table></div>`;
   }
 
   function renderPeople() {
@@ -4534,7 +5014,7 @@ var qrcode = function() {
     state.shifts = buildAllShifts();
     const m = state.month, d = state.data;
     const shifts = state.shifts.filter((s) => s.date.startsWith(m));
-    const summary = L.monthlySummary(state.shifts, countedLeaves(), m, rules());
+    const summary = L.monthlySummary(state.shifts, countedLeaves(), m, rules(), state.permits);
     const leaves = d.leaves.filter((l) => L.leaveDaysInMonth(l.startDate, l.endDate, m) > 0);
     const totalMin = summary.reduce((s, r) => s + r.minutes, 0);
     const pe = people();
@@ -4546,7 +5026,9 @@ var qrcode = function() {
       if (a.place && a.place.id && !knownPlaces.has(a.place.id)) issues.push({ cf: a.cf, id: a.id, text: `${a.type} del ${fmtDate(a.date)} ${a.time} nel luogo "${a.place.nome}", che non è (più) tra i tuoi luoghi.` });
       if (!a.place && state.company.soloQr) issues.push({ cf: a.cf, id: a.id, text: `${a.type} del ${fmtDate(a.date)} ${a.time} fatta SENZA il QR del luogo.` });
     }
+    for (let k = issues.length - 1; k >= 0; k--) if (isSeen(issueKey(issues[k]))) issues.splice(k, 1); // "Ho visto": non si ripete
     const problems = issues.length;
+    try { renderMonthCheck(m, shifts, issues); } catch { $("monthCheck").innerHTML = ""; }
 
     $("stats").innerHTML = [
       [summary.length, "dipendenti"],
@@ -4557,29 +5039,29 @@ var qrcode = function() {
     ].map(([n, l], i) => `<div class="stat"><div class="n ${i === 3 && n ? "bad" : ""}">${esc(n)}</div><div class="l">${esc(l)}</div></div>`).join("");
 
     table($("tSummary"),
-      [{ t: "Dipendente" }, { t: "Codice Fiscale" }, { t: "Giorni lavorati", num: 1 }, { t: "Ore totali", num: 1 }, { t: "Ordinarie", num: 1 }, { t: "Straordinario", num: 1 },
-       { t: "Festive", num: 1 }, { t: "di cui notturne", num: 1 }, { t: "Ferie (gg)", num: 1 }, { t: "Malattia (gg)", num: 1 }, { t: "Perm. sindacali (gg)", num: 1 }, { t: "Da controllare", num: 1 }],
-      summary.map((r) => ({ cls: r.anomalies ? "anom" : "", cells: [`<b>${esc(r.name)}</b>`, esc(r.cf), r.days, L.formatMinutes(r.minutes), L.formatMinutes(r.ord),
-        r.str ? `<b>${L.formatMinutes(r.str)}</b>` : "", r.fest ? L.formatMinutes(r.fest) : "", r.nott ? L.formatMinutes(r.nott) : "",
-        r.ferie || "", r.malattia || "", r.sindacale || "", r.anomalies ? `<span class="pill warn">${r.anomalies}</span>` : ""] })),
+      [{ t: "Dipendente" }, { t: "Giorni lavorati", num: 1 }, { t: "Ore lavorate", num: 1 }, { t: "di cui straordinari", num: 1 },
+       { t: "Ferie (gg)", num: 1 }, { t: "Malattia (gg)", num: 1 }, { t: "Permessi (gg · ore)", num: 1 }, { t: "Ore confermate" }],
+      summary.map((r) => ({ cls: r.anomalies ? "anom" : "", cells: [`<b>${esc(r.name)}</b>${r.anomalies ? ` <span class="pill warn" title="turni da controllare">⚠️ ${r.anomalies}</span>` : ""}`, r.days, L.formatMinutes(r.minutes),
+        r.str ? `<b>${L.formatMinutes(r.str)}</b>` : "", r.ferie || "", r.malattia || "", [r.sindacale + r.altri || "", r.perOre ? L.formatMinutes(r.perOre) + " h" : ""].filter(Boolean).join(" · "), confirmCell(confirmOf(r.cf, m))] })),
       "Nessun dato in questo mese.");
 
     table($("tDetail"),
       [{ t: "Data" }, { t: "Dipendente" }, { t: "Entrata" }, { t: "Uscita" }, { t: "Ore", num: 1 }, { t: "Mansione" }, { t: "Luogo" }, { t: "Note" }],
       shifts.map((s) => ({ cls: s.anomaly ? "anom" : "", cells: [fmtDate(s.date), esc(s.name), esc(s.in), esc(s.out), L.formatMinutes(s.minutes), esc(s.task), placeCell(s),
         s.manual ? `<span class="pill warn">✍️ scritto dal datore${s.motivo ? ": " + esc(s.motivo) : ""}</span> <button class="btn-small" data-delman="${esc(s.manualId)}">Togli</button>`
-          : s.anomaly ? `<span class="pill warn">${esc(s.anomaly)}</span>` : `<span class="pill ok">firma valida</span>`] })),
+          : s.anomaly ? (isSeen(shiftKey(s)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(s.anomaly)}</span>`) : `<span class="pill ok">firma valida</span>`] })),
       "Nessun turno in questo mese.");
 
     table($("tLeaves"),
-      [{ t: "Dipendente" }, { t: "Tipo" }, { t: "Dal" }, { t: "Al" }, { t: "Giorni nel mese", num: 1 }, { t: "Note" }, { t: "Firma" }, { t: "Decisione" }],
+      [{ t: "Dipendente" }, { t: "Tipo" }, { t: "Dal" }, { t: "Al" }, { t: "Giorni nel mese", num: 1 }, { t: "Note" }, { t: "Decisione" }],
       leaves.map((l) => ({ cls: l.valid ? "" : "invalid", cells: [esc(l.name), esc(LEAVE_LABEL[l.type] || l.type), fmtDate(l.startDate), fmtDate(l.endDate),
-        L.leaveDaysInMonth(l.startDate, l.endDate, m), esc(l.notes), l.valid ? `<span class="pill ok">valida</span>` : `<span class="pill bad">NON valida</span>`,
-        decisionCell(l)] })),
+        L.leaveDaysInMonth(l.startDate, l.endDate, m), esc(l.notes), l.valid ? decisionCell(l, true) : `<span class="pill bad">NON valida</span>`] })),
       "Nessuna assenza in questo mese.");
 
     const who = (cf) => (d.names.get(cf) ? `${d.names.get(cf)} (${cf})` : cf);
     const reports = [...d.lastReport.entries()].map(([cf, at]) => `<li><b>${esc(who(cf))}</b>: ultimo report del ${esc(fmtDateTime(at))}</li>`).join("");
+    const chkTab = document.querySelector('.tabs button[data-tab="checks"]');
+    if (chkTab) { chkTab.classList.toggle("hidden", !issues.length); chkTab.textContent = `⚠️ Controlli (${issues.length})`; }
     $("checks").innerHTML =
       (issues.length
         ? `<p class="bad">${issues.length} ${issues.length === 1 ? "segnalazione" : "segnalazioni"}:</p><ul>${issues.map((i) =>
@@ -4601,6 +5083,84 @@ var qrcode = function() {
   const loadJson = (k) => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch { return {}; } };
   const saveJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* il browser non salva */ } scheduleVault(); };
   const decisions = () => loadJson(DEC_STORE);
+  /** Uscite che il datore ha detto "per lavoro" (o "no"): { "cf|idUscita": "SERVIZIO" | "NO" } (salvate con le decisioni). */
+  function outOverrides() {
+    const o = {};
+    for (const [k, v] of Object.entries(decisions())) if (k.startsWith("motivo:") && v && v.esito) o[k.slice(7)] = v.esito;
+    return o;
+  }
+  // ---------------------------------------------------------- CONTROLLO DI FINE MESE (una cosa alla volta, poi al consulente)
+  // "Va bene così" / "Ho visto": l'avviso sparisce ma NIENTE si cancella (resta scritto che il datore l'ha visto).
+  const isSeen = (k) => !!decisions()["visto:" + k];
+  const shiftKey = (s) => `t:${s.cf}|${s.date}|${s.in}|${s.out}|${s.anomaly}`;
+  const issueKey = (i) => `i:${i.cf}|${i.id || ""}|${i.text}`;
+  function monthChecks(m, shifts, issues) {
+    const d = state.data, dec = decisions(), pe = people(), shown = (cf) => !(pe[cf] && pe[cf].nascosto);
+    const name = (cf) => esc(d.names.get(cf) || cf);
+    const items = [];
+    for (const l of d.leaves.filter((x) => x.valid && shown(x.cf) && !dec[x.id] && L.leaveDaysInMonth(x.startDate, x.endDate, m) > 0)) {
+      items.push({ group: "decidi", text: `<b>${name(l.cf)}</b> ha chiesto <b>${esc((LEAVE_LABEL[l.type] || l.type).toLowerCase())}</b> dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}: devi ancora decidere.`,
+        btns: `<button class="btn-ok" data-act="approve" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✓ Approva</button><button class="btn-no" data-act="reject" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✗ Rifiuta</button>` });
+    }
+    for (const c of serviceAsks().filter((x) => x.date.startsWith(m))) {
+      items.push({ group: "decidi", text: `<b>${name(c.cf)}</b>, ${fmtDate(c.date)}: è uscito da <b>${esc(c.outPlace)}</b> alle ${esc(c.outTime)} ed è entrato a <b>${esc(c.inPlace)}</b> alle ${esc(c.inTime)}. Era per lavoro?`,
+        btns: `<button class="btn-ok" data-act="svc-yes" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}">✓ Sì, conta il viaggio</button><button class="btn-no" data-act="svc-no" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}">No</button>` });
+    }
+    for (const t of shifts.filter((x) => x.anomaly && !x.manual && shown(x.cf) && !isSeen(shiftKey(x)))) {
+      const k = esc(shiftKey(t)), ids = `data-id="${k}" data-cf="${esc(t.cf)}" data-date="${esc(t.date)}" data-in="${esc(t.in)}" data-out="${esc(t.out)}"`;
+      let what, fix = "", group = "turni";
+      if (t.correction && /da confermare/.test(t.anomaly)) {
+        what = `dice di essere uscito alle <b>${esc(t.out)}</b> (aveva dimenticato di timbrare)`;
+        group = "decidi";
+        fix = `<button class="btn-ok" data-act="corr-ok" data-id="${esc(t.correction)}" data-cf="${esc(t.cf)}">✓ Accetta</button><button class="btn-no" data-act="corr-no" data-id="${esc(t.correction)}" data-cf="${esc(t.cf)}">✗ Rifiuta</button>`;
+      } else if (!t.out) {
+        what = `è entrato alle <b>${esc(t.in)}</b> ma <b>non ha timbrato l'uscita</b>`;
+        group = "ore";
+        fix = `<button class="btn-ok" data-act="fixout" ${ids}>✍️ Scrivo io l'ora di uscita</button>`;
+      } else if (!t.in) {
+        what = `è uscito alle <b>${esc(t.out)}</b> ma <b>non ha timbrato l'entrata</b>`;
+        group = "ore";
+        fix = `<button class="btn-ok" data-act="fixin" ${ids}>✍️ Scrivo io l'ora di entrata</button>`;
+      } else what = `${esc(t.in)}–${esc(t.out)}: ${esc(t.anomaly.charAt(0).toLowerCase() + t.anomaly.slice(1))}`;
+      items.push({ group, seen: shiftKey(t), text: `<b>${name(t.cf)}</b>, ${fmtDate(t.date)}: ${what}.`, btns: `${fix}<button class="btn-small" data-act="seen" data-id="${k}">👍 Va bene così</button>` });
+    }
+    for (const i of issues) items.push({ group: "avvisi", seen: issueKey(i), text: `<b>${name(i.cf)}</b>: ${esc(i.text)}`, btns: `<button class="btn-small" data-act="seen" data-id="${esc(issueKey(i))}">👍 Ho visto</button>` });
+    return items;
+  }
+  const MC_GROUPS = [
+    ["decidi", "📝 Da decidere (ferie, permessi, uscite dimenticate, viaggi)", false],
+    ["ore", "✍️ Uscite o entrate non timbrate", false],
+    ["turni", "🔎 Turni da controllare (troppe ore, km, posizione)", true],
+    ["avvisi", "🛡️ Avvisi di sicurezza (anti-frode)", true],
+  ];
+  function renderMonthCheck(m, shifts, issues) {
+    const items = monthChecks(m, shifts, issues);
+    state.checkCount = items.length;
+    state.mcItems = items;
+    $("sendBtn").classList.toggle("go", !items.length);
+    const head = `<b style="font-size:18px">🔎 Prima di mandarlo al consulente: ${items.length} ${items.length === 1 ? "cosa da guardare" : "cose da guardare"}</b>`;
+    if (!items.length) { state.mcGroup = ""; $("monthCheck").innerHTML = `<div class="mc ok">✅ <b>${esc(monthLabel(m))}: mese controllato, tutto a posto.</b> Puoi mandarlo al consulente.</div>`; return; }
+    if (state.mcGroup && !items.some((x) => x.group === state.mcGroup)) state.mcGroup = "";
+    // poche cose: una alla volta; tante: prima i GRUPPI (si guardano uno alla volta o "Ho visto tutti")
+    if (items.length <= 5 || state.mcGroup) {
+      const list = state.mcGroup ? items.filter((x) => x.group === state.mcGroup) : items;
+      const back = state.mcGroup ? ` <button class="btn-small" data-act="mc-back">‹ Torna ai gruppi</button>` : "";
+      $("monthCheck").innerHTML = `<div class="mc">${head} <span class="note">(una alla volta: quando decidi, passa alla prossima${state.mcGroup ? ` · in questo gruppo: ${list.length}` : ""})</span>${back}
+          <div class="item">${list[0].text}</div><div class="row">${list[0].btns}</div></div>`;
+      return;
+    }
+    $("monthCheck").innerHTML = `<div class="mc">${head} <span class="note">(divise per tipo)</span>` + MC_GROUPS.map(([g, label, bulk]) => {
+      const n = items.filter((x) => x.group === g).length;
+      if (!n) return "";
+      return `<div class="grp"><b class="n">${n}</b><span style="flex:1">${label}</span>
+        <button class="btn-small" data-act="mc-open" data-id="${g}">Guarda una alla volta</button>${bulk ? ` <button class="btn-small" data-act="seen-all" data-id="${g}">👍 Ho visto tutti</button>` : ""}</div>`;
+    }).join("") + `</div>`;
+  }
+  function serviceAsks() {
+    if (!state.data) return [];
+    const pe = people();
+    return L.serviceCandidates(L.applyCorrections(state.data.attendances, state.data.corrections, decisions()), outOverrides()).filter((c) => !(pe[c.cf] && pe[c.cf].nascosto));
+  }
   const people = () => loadJson(PEOPLE_STORE);
   let sendCurrent = "";
 
@@ -4613,15 +5173,23 @@ var qrcode = function() {
     qr.addData(link);
     qr.make();
     $("sendQr").innerHTML = qr.createSvgTag({ cellSize: 3, margin: 2, scalable: true });
-    $("sendCopy").textContent = "📋 Copia il messaggio";
+    $("sendCopy").textContent = "📋 Copia";
+    $("sendMore").classList.add("hidden");
     $("sendBox").classList.remove("hidden");
   }
   $("sendClose").onclick = () => $("sendBox").classList.add("hidden");
   $("sendCopy").onclick = async () => {
-    try { await navigator.clipboard.writeText(sendCurrent); $("sendCopy").textContent = "✓ Copiato"; }
+    try { await navigator.clipboard.writeText(sendText()); $("sendCopy").textContent = "✓ Copiato"; }
     catch { $("sendCopy").textContent = "Selezionalo qui sotto e copialo"; }
   };
-  $("sendWa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent("Messaggio da " + state.company.name + " per Cartellino: " + sendCurrent), "_blank", "noopener");
+  function sendText() {
+    return /\/invito\?/.test(sendCurrent)
+      ? `Ciao! Questo è il tuo invito per Cartellino (presenze) di ${state.company.name}.\n1) Tocca il link qui sotto.\n2) Se non hai l'app: tocca "Installa Cartellino", installala e aprila: si attiva da sola.\n${sendCurrent}`
+      : "Messaggio da " + state.company.name + " per Cartellino: " + sendCurrent;
+  }
+  $("sendWa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(sendText()), "_blank", "noopener");
+  $("sendMail").onclick = () => { location.href = "mailto:?subject=" + encodeURIComponent("Cartellino - " + state.company.name) + "&body=" + encodeURIComponent(sendText()); };
+  $("sendMoreBtn").onclick = (e) => { e.preventDefault(); $("sendMore").classList.toggle("hidden"); };
 
   // Risposte raccolte: si inviano tutte insieme, un solo messaggio per dipendente
   const OUT_STORE = "cartellino.dainviare";
@@ -4633,6 +5201,7 @@ var qrcode = function() {
     saveJson(OUT_STORE, o);
   }
   function describe(item) {
+    if (item.k === "saldoFerie") return "ferie rimaste: " + item.giorni;
     if (item.k === "ferie") return (item.esito === "APPROVATA" ? "✓ " : "✗ ") + (item.etichetta || "richiesta");
     if (item.k === "mansione") return "nuova mansione: " + item.mansione;
     return "non lavora più qui";
@@ -4640,6 +5209,8 @@ var qrcode = function() {
   async function sendQueued(cf) {
     const items = (outbox()[cf] || []).map(({ etichetta, ...x }) => x);
     if (!items.length) return;
+    const capsF = state.data && state.data.caps && state.data.caps.get(cf), ferF = ferieOf(cf);
+    if (capsF && capsF.has("saldoFerie") && ferF) items.push({ k: "saldoFerie", giorni: ferF.left });
     const who = (state.data && state.data.names.get(cf)) || cf;
     const link = await sendMessage("pacchetto", cf, { items }, `Risposte per ${who}`, `${items.length} ${items.length === 1 ? "risposta" : "risposte"} in un solo messaggio.`);
     if (!link) return;
@@ -4666,17 +5237,66 @@ var qrcode = function() {
   document.addEventListener("click", (e) => {
     const g = e.target.closest("[data-goto]");
     if (!g) return;
+    if (document.body.dataset.view !== "mese") setView("mese");
     const tab = document.querySelector(`.tabs button[data-tab="${g.dataset.goto}"]`);
     if (tab) tab.click();
   });
 
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]");
-    if (!b || !state.data) return;
+    if (!b) return;
     clearError();
     try {
       const { act, id, cf } = b.dataset;
-      const who = state.data.names.get(cf) || cf;
+      const pv = people()[cf];
+      const who = (state.data && state.data.names.get(cf)) || (pv && pv.invito ? `${pv.invito.cognome} ${pv.invito.nome}` : cf);
+      if (act === "mc-open" || act === "mc-back") {
+        state.mcGroup = act === "mc-open" ? id : "";
+        safeRender();
+        return;
+      }
+      if (act === "seen-all") {
+        const n = (state.mcItems || []).filter((x) => x.group === id && x.seen).length;
+        if (!confirm(`Segnare come visti tutti i ${n} avvisi di questo gruppo? Non si cancella niente: restano scritti.`)) return;
+        const dd = decisions(), at = new Date().toISOString();
+        for (const x of state.mcItems || []) if (x.group === id && x.seen) dd["visto:" + x.seen] = { esito: "VISTO", at };
+        saveJson(DEC_STORE, dd);
+        state.mcGroup = "";
+        safeRender();
+        return;
+      }
+      if (act === "seen") {
+        const dd = decisions();
+        dd["visto:" + id] = { esito: "VISTO", at: new Date().toISOString() };
+        saveJson(DEC_STORE, dd);
+        safeRender();
+        return;
+      }
+      if (act === "fixout" || act === "fixin") {
+        const t = prompt(act === "fixout" ? "A che ora è uscito? (es. 17:00)" : "A che ora è entrato? (es. 08:00)", "");
+        if (t === null) return;
+        const hm = String(t).trim().replace(".", ":").replace(/^(\d):/, "0$1:");
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hm)) { showError("Scrivi l'ora così: 17:00"); return; }
+        const tin = act === "fixout" ? b.dataset.in : hm, tout = act === "fixout" ? hm : b.dataset.out;
+        if (tin === tout) { showError("Entrata e uscita non possono essere alla stessa ora."); return; }
+        const rnd = new Uint8Array(8);
+        crypto.getRandomValues(rnd);
+        const list = manuals();
+        list.push({ id: L.bytesToHex(rnd), cf, date: b.dataset.date, in: tin, out: tout, motivo: act === "fixout" ? "Uscita non timbrata" : "Entrata non timbrata", at: new Date().toISOString() });
+        saveJson(MAN_STORE, list);
+        const dd = decisions();
+        dd["visto:" + id] = { esito: "CORRETTO", at: new Date().toISOString() };
+        saveJson(DEC_STORE, dd);
+        safeRender();
+        return;
+      }
+      if (act === "svc-yes" || act === "svc-no") {
+        const dd = decisions();
+        dd["motivo:" + id] = { esito: act === "svc-yes" ? "SERVIZIO" : "NO", at: new Date().toISOString() };
+        saveJson(DEC_STORE, dd);
+        safeRender();
+        return;
+      }
       if (act === "corr-ok" || act === "corr-no") {
         const dd = decisions();
         dd[id] = { esito: act === "corr-ok" ? "ACCETTATA" : "RIFIUTATA", at: new Date().toISOString() };
@@ -4727,7 +5347,7 @@ var qrcode = function() {
   function placeGps(p) { return !!state.company.gps && p.tipo !== "mezzo" && p.lat != null && p.gps !== false; }
   async function signedPlaceLink(p) {
     const signed = await L.createPlace(state.key, { tenantId: state.company.code, id: p.id, nome: p.nome, lat: p.lat, lng: p.lng, r: p.r,
-      gps: placeGps(p), tipo: p.tipo, azienda: state.company });
+      gps: placeGps(p), tipo: p.tipo, km: p.tipo === "mezzo" && !!p.km, azienda: state.company });
     return L.placeLink(state.company.appUrl || appUrl, signed);
   }
   /** La prima volta crea da sola la "Sede" (QR senza coordinate): così il datore ha subito il suo QR. */
@@ -4784,7 +5404,8 @@ var qrcode = function() {
     table($("tPlaces"),
       [{ t: "Luogo" }, { t: "Coordinate" }, { t: "Raggio", num: 1 }, { t: "Controllo" }, { t: "" }],
       list.map((p) => ({ cells: [`${p.tipo === "mezzo" ? "🚚" : "📍"} <b>${esc(p.nome)}</b>`, p.tipo === "mezzo" ? "mezzo in movimento" : p.lat == null ? "senza posizione (solo QR)" : `${p.lat}, ${p.lng}`, p.tipo === "mezzo" || p.lat == null ? "—" : `${p.r} m`,
-        p.tipo === "mezzo" || p.lat == null ? `<span class="note">QR libero</span>`
+        p.tipo === "mezzo" ? `<button class="btn-small" data-place="km" data-pid="${esc(p.id)}">${p.km ? "🔢 chiede i km" : "senza km"}</button>`
+          : p.lat == null ? `<span class="note">QR libero</span>`
           : !state.company.gps ? `<span class="note">QR libero (GPS spento)</span>`
           : `<button class="btn-small" data-place="gps" data-pid="${esc(p.id)}">${placeGps(p) ? "📍 QR + GPS" : "QR libero"}</button>`,
         `<button class="primary btn-small" data-place="print" data-pid="${esc(p.id)}">🖨️ Stampa QR</button> <button class="btn-small" data-place="del" data-pid="${esc(p.id)}">Elimina</button>`] })),
@@ -4813,6 +5434,7 @@ var qrcode = function() {
     const mezzo = $("placeType").value === "mezzo";
     $("placeCoords").disabled = $("placeRadius").disabled = mezzo;
     $("placeName").placeholder = mezzo ? "Es. Camion AB123CD" : "Es. Cantiere Via Roma";
+    $("placeKmBox").classList.toggle("hidden", !mezzo);
   };
   $("placeAdd").onclick = () => {
     const nome = $("placeName").value.replace(/\s+/g, " ").trim();
@@ -4828,7 +5450,7 @@ var qrcode = function() {
     err("");
     const b = new Uint8Array(8);
     crypto.getRandomValues(b);
-    list.push(mezzo ? { id: L.bytesToHex(b), nome, tipo: "mezzo", lat: 0, lng: 0, r: 0 }
+    list.push(mezzo ? { id: L.bytesToHex(b), nome, tipo: "mezzo", lat: 0, lng: 0, r: 0, km: $("placeKm").checked }
       : noCoords ? { id: L.bytesToHex(b), nome, tipo: "luogo", lat: null, lng: null, r: 0 }
       : { id: L.bytesToHex(b), nome, tipo: "luogo", lat: coords.lat, lng: coords.lng, r: Number($("placeRadius").value) });
     savePlaces(list);
@@ -4948,6 +5570,11 @@ var qrcode = function() {
         await ensureSede();
         renderSheet();
         $("placeError").innerHTML = `<span class="warn">Cartello "${esc(p.nome)}": ${placeGps(p) ? "QR + controllo posizione" : "QR libero"}. <b>Ristampalo</b> e sostituisci quello appeso.</span>`;
+      } else if (b.dataset.place === "km") {
+        p.km = !p.km;
+        savePlaces(list);
+        renderPlaces();
+        $("placeError").innerHTML = `<span class="warn">Mezzo "${esc(p.nome)}": ${p.km ? "chiede i km" : "non chiede i km"}. <b>Ristampa il cartello</b> e sostituisci quello nel mezzo.</span>`;
       } else if (b.dataset.place === "del") {
         if (!confirm(`Eliminare il luogo "${p.nome}"? Il suo QR non sarà più riconosciuto come luogo dell'azienda.`)) return;
         savePlaces(list.filter((x) => x.id !== p.id));
@@ -5014,7 +5641,7 @@ var qrcode = function() {
   $("pdfBtn").onclick = () => {
     if (!state.data) return;
     const m = state.month, d = state.data, c = state.company;
-    const rows = L.monthlySummary(state.shifts, countedLeaves(), m, rules());
+    const rows = L.monthlySummary(state.shifts, countedLeaves(), m, rules(), state.permits);
     const tot = rows.reduce((s, r) => s + r.minutes, 0);
     const dec = decisions();
     const leaves = d.leaves.filter((l) => l.valid && L.leaveDaysInMonth(l.startDate, l.endDate, m) > 0);
@@ -5053,9 +5680,75 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
   function rules() {
     // ore normali al giorno della ditta + quelle dei singoli dipendenti part-time
     const orePer = {};
-    for (const [cf, v] of Object.entries(people())) if (v && Number(v.oreGiorno) > 0) orePer[cf] = Number(v.oreGiorno);
-    return L.normalizeRules({ ...loadJson("cartellino.orario"), orePer });
+    const sabatoPer = {};
+    const bancaOre = {};
+    for (const [cf, v] of Object.entries(people())) {
+      if (v && Number(v.oreGiorno) > 0) orePer[cf] = Number(v.oreGiorno);
+      if (v && typeof v.sabato === "boolean") sabatoPer[cf] = v.sabato;
+      if (v && v.bancaOre === true) bancaOre[cf] = true;
+    }
+    return L.normalizeRules({ ...loadJson("cartellino.orario"), orePer, sabatoPer, bancaOre });
   }
+  // ---------------------------------------------------------- SALDO ORE (+ ha lavorato di piu', - da recuperare)
+  const prevDay = (d) => new Date(Date.parse(d + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
+  /** Saldo del mese (fino a ieri) e, se scelta, la banca ore dal giorno in cui e' partita. null = niente dati. */
+  function balanceOf(cf) {
+    const mine = (state.shifts || []).filter((x) => x.cf === cf && x.minutes != null);
+    if (!mine.length) return null;
+    const first = mine.reduce((a, x) => (x.date < a ? x.date : a), mine[0].date);
+    const v = people()[cf] || {};
+    const today = romeToday();
+    let end = prevDay(today);
+    if (v.uscito) { const u = ymd(new Date(v.uscito)); if (u < end) end = u; }
+    const monthStart = today.slice(0, 7) + "-01";
+    const from = first > monthStart ? first : monthStart;
+    const lv = countedLeaves().filter((l) => l.cf === cf);
+    const r = rules();
+    const pm = (state.permits || []).filter((x) => x.cf === cf);
+    const mese = from <= end ? L.hoursBalance({ cf, shifts: mine, leaves: lv, rules: r, from, to: end, permits: pm }).saldo : 0;
+    let banca = null;
+    if (v.bancaOre) {
+      const bf = v.bancaOreDal && v.bancaOreDal > first ? v.bancaOreDal : first;
+      banca = bf <= end ? L.hoursBalance({ cf, shifts: mine, leaves: lv, rules: r, from: bf, to: end, permits: pm }).saldo : 0;
+    }
+    return { mese, banca };
+  }
+  /** "Confermo le mie ore": l'ultima risposta del dipendente per quel mese (o null). */
+  function confirmOf(cf, month) {
+    const list = ((state.data && state.data.confirmations) || []).filter((c) => c.valid && c.cf === cf && c.month === month);
+    return list.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0] || null;
+  }
+  const confirmCell = (c) => !c ? "" : c.esito === "OK" ? `<span class="pill ok" title="Confermate il ${esc(fmtDateTime(c.createdAt))}">✅ confermate</span>`
+    : `<span class="pill bad" title="${esc(c.nota)}">✋ non giuste</span> <small>«${esc(c.nota)}»</small>`;
+  /** Ferie rimaste anche sul telefono: solo se la sua app le sa mostrare e c'e' la cassetta (niente link da mandare). */
+  async function pushFerie(cf) {
+    const f = ferieOf(cf), caps = state.data && state.data.caps && state.data.caps.get(cf);
+    if (!f || !caps || !caps.has("saldoFerie") || !state.key || !state.company || !state.company.cassetta) return;
+    try {
+      const signed = await L.createCompanyMessage(state.key, { tenantId: state.company.code, cf, kind: "pacchetto", items: [{ k: "saldoFerie", giorni: f.left }] });
+      await autoDeliver(cf, signed);
+    } catch { /* riprova alla prossima risposta */ }
+  }
+
+  /** Ferie rimaste (null = il datore non le ha ancora scritte). */
+  function ferieOf(cf) {
+    const v = people()[cf] || {};
+    if (v.ferieBase == null || v.ferieBase === "") return null;
+    return L.leaveBalance({ cf, leaves: state.data ? countedLeaves() : [], rules: rules(), base: v.ferieBase, baseDate: v.ferieDal, perYear: v.ferieAnno, today: romeToday() });
+  }
+  const fmtSaldo = (m) => (m > 0 ? "+" : m < 0 ? "−" : "") + L.formatMinutes(Math.abs(m));
+  function saldoPill(cf) {
+    const b = balanceOf(cf);
+    if (!b) return "";
+    const m = b.banca != null ? b.banca : b.mese;
+    const what = b.banca != null ? "banca ore" : "questo mese";
+    if (Math.abs(m) < 15) return `<span class="pill ok" title="Saldo ore ${what}">⚖️ in pari</span>`;
+    return m > 0 ? `<span class="pill ok" title="Ha lavorato più del suo orario (${what})">🟢 ${fmtSaldo(m)} h</span>`
+      : `<span class="pill bad" title="Ore da recuperare (${what})">🔴 ${fmtSaldo(m)} h</span>`;
+  }
+
+  /** Ora dell'avviso "non ha timbrato" ("HH:MM"), "" = spento. */
+  function alertTime() { const a = String(loadJson("cartellino.orario").alert || ""); return /^\d\d:\d\d$/.test(a) ? a : ""; }
   function consultantEmail() { return String(loadJson("cartellino.orario").email || "").trim(); }
   /** Assenze da contare: valide e non rifiutate. */
   function countedLeaves() { const dec = decisions(); return state.data.leaves.filter((l) => l.valid && !(dec[l.id] && dec[l.id].esito === "RIFIUTATA")); }
@@ -5064,6 +5757,7 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
     $("ruleOre").value = String(r.oreGiorno);
     $("ruleSabato").checked = r.sabato;
     $("rulePatrono").value = r.patrono ? `${r.patrono.slice(3)}/${r.patrono.slice(0, 2)}` : "";
+    $("ruleAlert").value = alertTime();
     $("ruleEmail").value = consultantEmail();
     $("ruleReportEmail").value = reportEmail();
   }
@@ -5079,23 +5773,68 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
   function saveRules() {
     const m = /^\s*(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*$/.exec($("rulePatrono").value);
     const patrono = m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12 ? `${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : "";
-    saveJson("cartellino.orario", { oreGiorno: Number(String($("ruleOre").value).replace(",", ".")), sabato: $("ruleSabato").checked, patrono, email: $("ruleEmail").value.trim(), reportEmail: $("ruleReportEmail").value.trim() });
+    const okMail = (t) => !t || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t);
+    const email = $("ruleEmail").value.trim(), repMail = $("ruleReportEmail").value.trim();
+    $("ruleEmailError").textContent = !okMail(email) ? "⚠️ Scrivi un'email vera del consulente (es. nome@gmail.com)." : !okMail(repMail) ? "⚠️ L'email per i report non è un'email vera." : "";
+    if (!okMail(email) || !okMail(repMail)) return;
+    const alert = /^\d\d:\d\d$/.test($("ruleAlert").value) ? $("ruleAlert").value : "";
+    saveJson("cartellino.orario", { oreGiorno: Number(String($("ruleOre").value).replace(",", ".")), sabato: $("ruleSabato").checked, patrono, email, reportEmail: repMail, alert });
+    renderToday();
     fillRules();
     showReportEmail();
     if (state.data) render();
   }
-  for (const id of ["ruleOre", "ruleSabato", "rulePatrono", "ruleEmail", "ruleReportEmail"]) $(id).onchange = saveRules;
+  for (const id of ["ruleOre", "ruleSabato", "rulePatrono", "ruleEmail", "ruleReportEmail", "ruleAlert"]) $(id).onchange = saveRules;
   fillRules();
   showReportEmail();
 
   // ---------------------------------------------------------- file Excel per il consulente e invio
   const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-  function consultantFile() {
+  const slugOf = (t) => String(t || "").normalize("NFD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+  /** cf = solo quel dipendente (es. assunto o licenziato a meta' mese); senza cf = tutti. */
+  function consultantFile(month = state.month, cf = null) {
     const c = state.company || {};
-    const slug = String(c.name || "azienda").normalize("NFD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "azienda";
-    const bytes = L.buildXlsx(L.consultantSheets({ companyName: c.name, month: state.month, shifts: state.shifts, leaves: countedLeaves(), rules: rules() }));
-    return { name: `presenze-${slug}-${state.month}.xlsx`, bytes };
+    const slug = slugOf(c.name) || "azienda", who = cf ? "-" + (slugOf(personName(cf)) || cf) : "";
+    const shifts = cf ? state.shifts.filter((x) => x.cf === cf) : state.shifts, leaves = cf ? countedLeaves().filter((l) => l.cf === cf) : countedLeaves();
+    const permits = (state.permits || []).filter((x) => !cf || x.cf === cf);
+    const bytes = L.buildXlsx(L.consultantSheets({ companyName: c.name, month, shifts, leaves, rules: rules(), permits }));
+    return { name: `presenze-${slug}${who}-${month}.xlsx`, bytes };
   }
+  function payrollFile(month = state.month, cf = null) {
+    const c = state.company || {};
+    const slug = slugOf(c.name) || "azienda", who = cf ? "-" + (slugOf(personName(cf)) || cf) : "";
+    const shifts = cf ? state.shifts.filter((x) => x.cf === cf) : state.shifts, leaves = cf ? countedLeaves().filter((l) => l.cf === cf) : countedLeaves();
+    const permits = (state.permits || []).filter((x) => !cf || x.cf === cf);
+    return { name: `paghe-${slug}${who}-${month}.csv`, text: L.payrollCsv({ month, shifts, leaves, rules: rules(), permits }) };
+  }
+  /**
+   * ARCHIVIO DEL MESE nella cartella dei dati: a mese finito, in "Mesi/AAAA-MM mese" ci sono da soli il file
+   * Excel e quello per il programma paghe. Se arrivano dati in ritardo per quel mese, i file si rifanno.
+   */
+  const ARCH_STORE = "cartellino.archivio";
+  async function archiveMonths() {
+    if (!FOLDER || !FOLDER.ok || !FOLDER.handle || !state.data || !state.shifts) return;
+    const done = loadJson(ARCH_STORE), cur = romeToday().slice(0, 7), counted = countedLeaves();
+    const months = new Map();
+    for (const s of state.shifts) months.set(s.date.slice(0, 7), (months.get(s.date.slice(0, 7)) || 0) + 1);
+    for (const l of counted) months.set(l.startDate.slice(0, 7), (months.get(l.startDate.slice(0, 7)) || 0) + 1);
+    let changed = false;
+    for (const [m, n] of [...months].sort()) {
+      const sign = `${n}|${JSON.stringify(rules())}`;
+      if (m >= cur || done[m] === sign) continue;
+      try {
+        const root = await FOLDER.handle.getDirectoryHandle("Mesi", { create: true });
+        const dir = await root.getDirectoryHandle(`${m} ${monthLabel(m)}`, { create: true });
+        const f = consultantFile(m), p = payrollFile(m);
+        await fsWrite(dir, f.name, f.bytes);
+        await fsWrite(dir, p.name, p.text);
+        done[m] = sign;
+        changed = true;
+      } catch { /* si riprova al prossimo aggiornamento */ }
+    }
+    if (changed) saveJson(ARCH_STORE, done);
+  }
+  window.__cartellinoArchive = () => archiveMonths(); // test automatici
   function downloadBytes(name, bytes, type) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([bytes], { type }));
@@ -5105,16 +5844,28 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
     a.remove();
   }
   $("xlsxBtn").onclick = () => { if (!state.data) return; const f = consultantFile(); downloadBytes(f.name, f.bytes, XLSX_TYPE); };
-  $("sendBtn").onclick = async () => {
+  $("payBtn").onclick = () => { if (!state.data) return; const p = payrollFile(); download(p.name, p.text, "text/csv;charset=utf-8"); };
+  $("sendBtn").onclick = () => {
+    const n = state.checkCount || 0;
+    if (n && !confirm(`Ci sono ancora ${n} ${n === 1 ? "cosa" : "cose"} da guardare (riquadro giallo qui sopra). Mandare lo stesso al consulente?`)) {
+      $("monthCheck").scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    sendToConsultant(null);
+  };
+  window.__cartellinoFiles = (cf) => ({ excel: consultantFile(state.month, cf).name, paghe: payrollFile(state.month, cf).name }); // test automatici
+  /** Al consulente: tutti (cf = null) oppure un solo dipendente. */
+  async function sendToConsultant(cf) {
     if (!state.data) return;
-    const f = consultantFile(), c = state.company || {};
-    const subject = `Presenze ${monthLabel(state.month)} - ${c.name || ""}`;
-    const body = `Buongiorno,\nin allegato il file delle presenze di ${monthLabel(state.month)} (ore ordinarie, straordinari, festivi, ferie, malattia e permessi).\n\nCordiali saluti\n${c.name || ""}`;
+    const f = consultantFile(state.month, cf), c = state.company || {}, pay = payrollFile(state.month, cf);
+    const subject = `Presenze ${monthLabel(state.month)} - ${c.name || ""}${cf ? " - " + personName(cf) : ""}`;
+    const body = `Buongiorno,\nin allegato le presenze di ${monthLabel(state.month)}${cf ? " di " + personName(cf) : ""}: il file Excel (ore ordinarie, straordinari, festivi, ferie, malattia e permessi) e il file CSV da importare nel programma paghe (una riga per dipendente, giorno e voce).\n\nCordiali saluti\n${c.name || ""}`;
     // 1) se il computer lo permette: condivisione diretta del file (Posta, Outlook, WhatsApp…)
     try {
       const file = new File([f.bytes], f.name, { type: XLSX_TYPE });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: subject, text: body });
+      const file2 = new File([pay.text], pay.name, { type: "text/csv" });
+      if (navigator.canShare && navigator.canShare({ files: [file, file2] })) {
+        await navigator.share({ files: [file, file2], title: subject, text: body });
         return;
       }
     } catch (e) {
@@ -5122,6 +5873,7 @@ ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] ||
     }
     // 2) altrimenti: scarico il file e apro l'email già scritta (il file si allega dalla cartella Download)
     downloadBytes(f.name, f.bytes, XLSX_TYPE);
+    download(pay.name, pay.text, "text/csv;charset=utf-8");
     const email = consultantEmail();
     if (!email) {
       alert(`File scaricato: ${f.name}
@@ -5132,10 +5884,258 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
       return;
     }
     const a = document.createElement("a");
-    a.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${body}\n\n(Allegato: ${f.name})`)}`;
+    a.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${body}\n\n(Allegati: ${f.name} e ${pay.name}, da importare nel programma paghe)`)}`;
     a.click();
     alert(`Il file ${f.name} è nella cartella Download.\nSi apre l'email per il consulente: allega il file e premi Invia.`);
-  };
+  }
+
+  // ---------------------------------------------------------- CARTELLA DEL DIPENDENTE: tutto di una persona, in un posto
+  function personName(cf) {
+    const v = people()[cf];
+    if (v && v.invito) return `${v.invito.cognome} ${v.invito.nome}`;
+    return (state.data && state.data.names.get(cf)) || cf;
+  }
+  function openPerson(cf) {
+    state.personCf = cf;
+    if (document.body.dataset.view !== "dipendenti") setView("dipendenti");
+    document.body.classList.add("person-open");
+    renderPerson();
+    window.scrollTo(0, 0);
+  }
+  function closePerson() {
+    state.personCf = null;
+    document.body.classList.remove("person-open");
+    $("personCard").classList.add("hidden");
+  }
+  $("personBack").onclick = (e) => { e.preventDefault(); closePerson(); };
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-person]");
+    if (!a) return;
+    e.preventDefault();
+    openPerson(a.dataset.person);
+  });
+  function renderPerson() {
+    const cf = state.personCf;
+    if (!cf || !state.company) return;
+    const v = people()[cf] || {};
+    const name = personName(cf);
+    const d = state.data;
+    const st = personToday(cf, !!v.senzaTelefono);
+    const month = romeToday().slice(0, 7);
+    const sum = d ? (L.monthlySummary(state.shifts.filter((x) => x.cf === cf), countedLeaves().filter((l) => l.cf === cf), month, rules(), (state.permits || []).filter((x) => x.cf === cf))[0] || null) : null;
+    const shifts = (state.shifts || []).filter((x) => x.cf === cf).sort((a, b) => (b.date + (b.in || "")).localeCompare(a.date + (a.in || "")));
+    const allShifts = shifts.length;
+    shifts.splice(state.personAll === cf ? 62 : 7);
+    const leaves = d ? d.leaves.filter((l) => l.cf === cf).sort((a, b) => String(b.startDate).localeCompare(String(a.startDate))) : [];
+    const cancelledMine = d ? (d.cancelledLeaves || []).filter((l) => l.cf === cf) : [];
+    const ids = `data-cf="${esc(cf)}"`;
+    const task = v.mansione || (v.invito && v.invito.mansione) || "";
+    const statePill = v.uscito ? `<span class="pill bad">Uscito il ${esc(new Date(v.uscito).toLocaleDateString("it-IT"))}</span>`
+      : v.senzaTelefono ? `<span class="pill warn">📝 Senza telefono</span>`
+      : d && d.lastReport.has(cf) ? `<span class="pill ok">✅ Attivo</span>` : `<span class="pill warn">⏳ Invito mandato</span>`;
+    const tile = (val, label) => `<div class="tile"><b>${val}</b><span>${label}</span></div>`;
+    const bal = balanceOf(cf);
+    const fer = ferieOf(cf);
+    const prevMonth = (() => { const t = romeToday(); const dd = new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 2, 1)); return dd.toISOString().slice(0, 7); })();
+    const lastConf = confirmOf(cf, prevMonth);
+    const fm = (m) => L.formatMinutes(m || 0);
+    $("personBody").innerHTML = `
+      <div class="ptop"><div class="avatar">${esc(initials(name))}</div>
+        <div style="flex:1"><p class="pname">${esc(name)}</p><div class="note">${esc(cf)}${task ? " · " + esc(task) : ""} · ${statePill}</div></div></div>
+      <div class="ptoday ${st.cls}">${st.icon} <b>Oggi:</b> ${st.text}</div>
+      <h3>📅 Questo mese</h3>
+      <div class="tiles">
+        ${tile(fm(sum && sum.minutes), "ore lavorate")}
+        ${tile(sum ? sum.days : 0, "giorni")}
+        ${tile(fm(sum && sum.str), v.bancaOre ? "straordinari (in banca ore)" : "straordinari")}
+        ${bal ? `<div class="tile" style="border-color:${bal.mese < 0 ? "#fca5a5" : "#86efac"}"><b style="color:${bal.mese < 0 ? "#b91c1c" : "#15803d"}">${fmtSaldo(bal.mese)}</b><span>saldo del mese (fino a ieri)</span></div>` : ""}
+        ${bal && bal.banca != null ? `<div class="tile" style="border-color:${bal.banca < 0 ? "#fca5a5" : "#86efac"}"><b style="color:${bal.banca < 0 ? "#b91c1c" : "#15803d"}">🏦 ${fmtSaldo(bal.banca)}</b><span>banca ore</span></div>` : ""}
+        ${tile(sum && sum.ferie ? sum.ferie : 0, "giorni di ferie")}
+        ${fer ? `<div class="tile" style="border-color:${fer.left < 0 ? "#fca5a5" : "#bae6fd"}"><b style="color:${fer.left < 0 ? "#b91c1c" : "#0369a1"}">🏖️ ${fer.left}</b><span>ferie rimaste</span></div>` : ""}
+        ${tile(sum && sum.malattia ? sum.malattia : 0, "giorni di malattia")}
+      </div>
+      ${lastConf ? `<p class="note">📝 Ore di ${esc(monthLabel(prevMonth))}: ${confirmCell(lastConf)}</p>` : ""}
+      <h3>🗓️ Richieste</h3>
+      ${leaves.length || cancelledMine.length ? `<div class="tablewrap"><table><tbody>${leaves.map((l) => `<tr><td><b>${esc(LEAVE_LABEL[l.type] || l.type)}</b></td><td>dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}</td><td>${decisionCell(l)}</td></tr>`).join("")}${cancelledMine.map((l) => `<tr style="color:#94a3b8"><td><s>${esc(LEAVE_LABEL[l.type] || l.type)}</s></td><td><s>dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}</s></td><td>↩️ Annullata dal dipendente</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna richiesta.</p>`}
+      <h3>🕐 Ultime timbrature</h3>
+      ${shifts.length ? `<div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Ore</th><th>Luogo</th><th></th></tr></thead><tbody>${shifts.map((x) => `<tr class="${x.anomaly ? "anom" : ""}"><td>${esc(fmtDate(x.date))}</td><td>${esc(x.in || "—")}</td><td>${esc(x.out || "—")}</td><td>${x.minutes != null ? fm(x.minutes) : ""}</td><td>${x.route ? placeCell(x) : esc(x.place || "")}</td><td>${x.manual ? `<span class="pill warn">✍️ scritto da te</span>` : x.anomaly ? (isSeen(shiftKey(x)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(x.anomaly)}</span>`) : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna timbratura ancora.</p>`}
+      ${allShifts > shifts.length ? `<p style="margin:6px 0 0"><button class="btn-small" data-pshowall="${esc(cf)}">📅 Mostra tutto (${Math.min(allShifts, 62)} turni)</button></p>` : ""}
+      <h3>⚙️ Azioni</h3>
+      <div class="acts">
+        ${!v.senzaTelefono && !v.uscito && v.invito ? `<button class="btn-small" data-staff="resend" ${ids}>📨 Rimanda invito</button>` : ""}
+        ${!v.uscito ? `<button class="btn-small" data-act="task" ${ids}>✏️ Cambia mansione</button>` : ""}
+        ${!v.uscito ? `<button class="btn-small" data-act="left" ${ids}>🚪 Non lavora più qui</button>` : ""}
+        ${v.nascosto ? `<button class="btn-small" data-act="unhide" ${ids}>Rimetti nell'elenco</button>` : v.uscito ? `<button class="btn-small" data-act="hide" ${ids}>Togli dall'elenco</button>` : ""}
+        ${v.invito ? `<button class="btn-small" data-staff="delete" ${ids}>🗑 Elimina</button>` : ""}
+        ${d ? `<button class="btn-small" data-sendone="${esc(cf)}">✉️ Manda solo lui al consulente (${esc(monthLabel(state.month || romeToday().slice(0, 7)))})</button>` : ""}
+      </div>
+      <details class="psettings" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0">
+        <summary style="cursor:pointer;font-weight:800">⚙️ Impostazioni del dipendente (orario, ferie, straordinari)</summary>
+        <div class="acts" style="margin-top:8px">
+        <label class="note">Ore al giorno <input type="number" min="1" max="24" step="0.5" data-ore="${esc(cf)}" value="${esc(v.oreGiorno || "")}" placeholder="${esc(String(L.normalizeRules(loadJson("cartellino.orario")).oreGiorno))}" style="width:70px"></label>
+        <label class="note"><input type="checkbox" data-sab="${esc(cf)}" ${v.sabato ? "checked" : ""}> Lavora il sabato</label>
+        <label class="note">🏖️ Ferie rimaste oggi <input type="number" min="0" max="400" step="0.5" data-ferie="${esc(cf)}" value="${fer ? esc(String(fer.left)) : ""}" placeholder="es. 18" style="width:70px"> giorni</label>
+        <label class="note">ogni anno <input type="number" min="0" max="60" step="0.5" data-ferieanno="${esc(cf)}" value="${esc(v.ferieAnno || "")}" placeholder="es. 26" style="width:64px"> (si aggiungono il 1° gennaio)</label>
+        <label class="note">Straordinari <select data-banca="${esc(cf)}"><option value="">💶 pagati in busta paga</option><option value="1" ${v.bancaOre ? "selected" : ""}>🏦 in banca ore (si recuperano)</option></select></label>
+        </div>
+      </details>
+      <p class="note">Saldo: <b style="color:#15803d">+</b> = ha lavorato più del suo orario · <b style="color:#b91c1c">−</b> = ore da recuperare. Ferie, malattia, permessi, sabati di riposo e festivi non contano.</p>`;
+    $("personCard").classList.remove("hidden");
+  }
+  window.__cartellinoPerson = (cf) => openPerson(cf); // test automatici
+  $("staffSearch").addEventListener("input", () => renderStaff());
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-sendone]"); if (b) void sendToConsultant(b.dataset.sendone); });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sfilter]");
+    if (!b) return;
+    state.staffFilter = state.staffFilter === b.dataset.sfilter ? "" : b.dataset.sfilter;
+    renderStaff();
+  });
+
+  // ---------------------------------------------------------- OGGI: chi c'è e chi no (a colpo d'occhio)
+  const LEAVE_WORD = Object.fromEntries(Object.entries(L.LEAVE_INFO).map(([k, v]) => [k, v.word]));
+  function romeNowHM() {
+    try { return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()); } catch { return new Date().toTimeString().slice(0, 5); }
+  }
+  function romeToday() {
+    try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(new Date()); } catch { return ymd(new Date()); }
+  }
+  /** Oggi, per una persona: { icon, text, cls, order, kind } (stessa regola ovunque). */
+  function personToday(cf, noPhone) {
+    const today = romeToday();
+    const d = state.data;
+    const dec = decisions();
+    const punches = d ? d.attendances.filter((a) => a.cf === cf && a.valid && a.date === today).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp))) : [];
+    const manual = manuals().filter((m) => m.cf === cf && m.date === today);
+    const leave = d ? d.leaves.find((l) => l.cf === cf && l.valid && l.startDate <= today && l.endDate >= today && !(dec[l.id] && dec[l.id].esito === "RIFIUTATA")) : null;
+    if (punches.length) {
+      const last = punches[punches.length - 1];
+      const first = punches.find((p) => p.type === "ENTRATA") || punches[0];
+      const where = last.place && last.place.nome ? ` · ${esc(last.place.nome)}` : "";
+      if (last.type === "ENTRATA") return { icon: "🟢", text: `al lavoro dalle <b>${esc(first.time)}</b>${where}`, cls: "in", order: 0, kind: "in" };
+      // fuori per un momento (scelto dall'operaio quando ha timbrato l'uscita)
+      if (last.motivo === "SERVIZIO") return { icon: "🧾", text: `fuori <b>per servizio</b> dalle <b>${esc(last.time)}</b>${where}`, cls: "in", order: 1, kind: "in" };
+      if (last.motivo === "PERMESSO") return { icon: "🏥", text: `in <b>permesso / visita</b> dalle <b>${esc(last.time)}</b>`, cls: "away", order: 3, kind: "away" };
+      if (last.motivo === "PERSONALE") return { icon: "🚪", text: `uscito <b>per motivi personali</b> alle <b>${esc(last.time)}</b>`, cls: "out", order: 2, kind: "out" };
+      return { icon: "🔴", text: `uscito alle <b>${esc(last.time)}</b>${first.type === "ENTRATA" ? ` (entrato alle ${esc(first.time)})` : ""}${where}`, cls: "out", order: 2, kind: "out" };
+    }
+    if (manual.length) return { icon: "✍️", text: `ore scritte da te: ${esc(manual[0].in)}–${esc(manual[0].out)}`, cls: "out", order: 2, kind: "out" };
+    if (leave) {
+      const pending = !dec[leave.id];
+      return { icon: leave.type === "MALATTIA" ? "🤒" : "🏖️", text: `${LEAVE_WORD[leave.type] || "assente"}${pending ? " (richiesta da decidere)" : ""}`, cls: "away", order: 3, kind: "away" };
+    }
+    if (noPhone) return { icon: "📝", text: "senza telefono: scrivi tu le sue ore", cls: "none", order: 1, kind: "none" };
+    const al = alertTime();
+    if (al && romeNowHM() >= al && L.dayKind(today, rules(), cf) === "lavorativo") {
+      return { icon: "⚠️", text: `<b>non ha timbrato</b> (avviso delle ${esc(al)})`, cls: "late", order: -1, kind: "late" };
+    }
+    return { icon: "⚪", text: "<b>non ha ancora timbrato</b>", cls: "none", order: 1, kind: "none" };
+  }
+  /** Avviso "non ha timbrato": una sola volta al giorno per persona (riquadro verde in Oggi + notifica del computer). */
+  function lateAlert(today, lateNames) {
+    if (!lateNames.length) return;
+    const key = "cartellino.avvisi." + today;
+    let done = [];
+    try { done = JSON.parse(localStorage.getItem(key) || "[]"); } catch { done = []; }
+    const fresh = lateNames.filter(([cf]) => !done.includes(cf));
+    if (!fresh.length) return;
+    try { localStorage.setItem(key, JSON.stringify(done.concat(fresh.map(([cf]) => cf)))); } catch { /* niente */ }
+    const items = fresh.map(([cf, name]) => `⚠️ <b>${esc(name)}</b> non ha ancora timbrato (sono le ${esc(alertTime())})`);
+    $("autoNewsList").innerHTML = items.map((n) => `<li>${n}</li>`).join("") + $("autoNewsList").innerHTML;
+    $("autoNews").classList.remove("hidden");
+    if (window.Notification && Notification.permission === "granted" && document.hidden) {
+      try { new Notification("Cartellino", { body: items.map((n) => n.replace(/<[^>]+>/g, "")).join("\n") }); } catch { /* niente */ }
+    }
+  }
+  function renderToday() {
+    const card = $("todayCard");
+    if (!card || !state.company || !state.key) { if (card) card.classList.add("hidden"); return; }
+    const today = romeToday();
+    const pe = people();
+    const d = state.data;
+    const dec = decisions();
+    // dipendenti: quelli creati dal datore (non usciti/eliminati/tolti) + chi ha mandato dati
+    const staff = new Map();
+    for (const [cf, v] of Object.entries(pe)) {
+      if (!v || v.eliminato || v.uscito || v.nascosto) continue;
+      const name = v.invito ? `${v.invito.cognome} ${v.invito.nome}` : (d && d.names.get(cf)) || cf;
+      staff.set(cf, { name, noPhone: !!v.senzaTelefono });
+    }
+    if (d) for (const [cf, name] of d.names) if (!staff.has(cf) && !(pe[cf] && (pe[cf].eliminato || pe[cf].uscito || pe[cf].nascosto))) staff.set(cf, { name, noPhone: false });
+    $("peopleTitle").classList.toggle("hidden", !staff.size);
+    if (!staff.size) {
+      // nessun dipendente attivo: restano solo "Da fare" e le risposte da mandare (se ci sono dati)
+      $("todayCount").innerHTML = ""; $("todayList").innerHTML = ""; $("todayNote").innerHTML = "";
+      card.classList.toggle("hidden", !state.data);
+      return;
+    }
+    const rows = [];
+    let nIn = 0, nOut = 0, nNone = 0, nAway = 0, nLate = 0;
+    const lateNames = [];
+    for (const [cf, who] of staff) {
+      const st = personToday(cf, who.noPhone);
+      if (st.kind === "in") nIn++; else if (st.kind === "out") nOut++; else if (st.kind === "away") nAway++; else if (st.kind === "late") { nLate++; lateNames.push([cf, who.name]); } else nNone++;
+      rows.push({ kind: st.kind, order: st.order, name: who.name, html: `<li class="${st.cls}"><span>${st.icon}</span><span class="who"><a href="#" data-person="${esc(cf)}">${esc(who.name)}</a></span><span>${st.text}</span></li>` });
+    }
+    rows.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+    const [y, m, g] = today.split("-");
+    $("todayTitle").textContent = `📋 Oggi, ${new Date(+y, +m - 1, +g).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}`;
+    lateAlert(today, lateNames);
+    // 3 NUMERI GRANDI: un clic mostra solo quelle persone (di nuovo = tutti)
+    const nTodo = todoCount(), f = state.todayFilter || "";
+    const big = (key, cls, n, label) => `<button type="button" class="bignum ${cls}${f === key ? " on" : ""}" data-tfilter="${key}"><span class="n">${n}</span> ${label}</button>`;
+    $("todayCount").innerHTML = big("in", "g", nIn, "al lavoro")
+      + big("none", nNone + nLate ? "r" : "", nNone + nLate, nNone + nLate === 1 ? "non ha timbrato" : "non hanno timbrato")
+      + big("todo", nTodo ? "y" : "", nTodo, "da decidere")
+      + `<p class="note" style="grid-column:1/-1;margin:0">${[nOut && `🔴 ${nOut} ${nOut === 1 ? "uscito" : "usciti"}`, nAway && `🏖️ ${nAway} ${nAway === 1 ? "assente" : "assenti"}`, nLate && `⚠️ ${nLate} in ritardo`].filter(Boolean).join(" · ")}</p>`;
+    const show = (k) => !f || f === "todo" || (f === "in" ? k === "in" : f === "out" ? k === "out" : k === "none" || k === "late");
+    let list = rows.filter((r) => show(r.kind));
+    let more = "";
+    if (!f && staff.size > 12) {
+      // tanti dipendenti: in vista solo chi e' al lavoro, in ritardo o fuori; gli altri con un clic
+      const hid = (k) => list.filter((r) => r.kind === k).length;
+      const nn = hid("none"), no = hid("out");
+      list = list.filter((r) => r.kind !== "none" && r.kind !== "out");
+      more = (nn ? `<li class="more"><button type="button" class="btn-small" data-tfilter="none">👀 Mostra i ${nn} che non hanno ancora timbrato</button></li>` : "")
+        + (no ? `<li class="more"><button type="button" class="btn-small" data-tfilter="out">🔴 Mostra i ${no} già usciti</button></li>` : "");
+    }
+    $("todayList").innerHTML = (list.map((r) => r.html).join("") + more) || `<li class="note">Nessuno.</li>`;
+    $("todayNote").innerHTML = state.company.cassetta
+      ? `📬 Si aggiorna da solo ogni minuto.${AUTO.lastAt ? " Ultimo aggiornamento: " + esc(new Date(AUTO.lastAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })) + "." : ""}`
+      : `Si aggiorna quando arrivano i report. Per vederlo <b>in tempo reale</b> accendi "📬 Ricevi tutto in automatico" in Impostazioni.`;
+    card.classList.remove("hidden");
+  }
+  window.__cartellinoToday = () => renderToday(); // test automatici
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pshowall]");
+    if (!b) return;
+    state.personAll = b.dataset.pshowall;
+    renderPerson();
+  });
+  try { $("todoBox").appendChild($("dash")); } catch { /* niente */ } // "Da decidere" subito sotto i numeri
+  /** Quante cose deve decidere il datore (ferie/permessi, uscite dimenticate). */
+  function todoCount() {
+    const d = state.data;
+    if (!d) return 0;
+    const dec = decisions(), pe = people(), shown = (cf) => !(pe[cf] && pe[cf].nascosto);
+    return d.leaves.filter((l) => l.valid && shown(l.cf) && !dec[l.id]).length + d.corrections.filter((c) => c.valid && shown(c.cf) && c.tipo === "USCITA" && !dec[c.id]).length + serviceAsks().length;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tfilter]");
+    if (!b) return;
+    const k = b.dataset.tfilter;
+    state.todayFilter = state.todayFilter === k ? "" : k;
+    renderToday();
+    if (k === "todo") { const t = $("dash"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  });
+  window.__cartellinoView = (v) => setView(v); // test automatici
+  // elenco dipendenti: un clic su TUTTA la riga apre la cartella
+  document.addEventListener("click", (e) => {
+    const tr = e.target.closest("#tStaff tbody tr");
+    if (!tr || e.target.closest("a, button, input")) return;
+    const a = tr.querySelector("[data-person]");
+    if (a) a.click();
+  });
 
   // ---------------------------------------------------------- avviso breve in basso
   function toast(text) {
@@ -5186,6 +6186,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
   function renderAuto() {
     if (!state.company) return;
     const on = !!state.company.cassetta;
+    $("ruleReportEmailBox").classList.toggle("hidden", on); // con l'automatico i report non si mandano a mano
     $("optAuto").checked = on;
     $("autoState").innerHTML = !on
       ? "Spenta: i dipendenti mandano il report a fine mese, come sempre."
@@ -5230,9 +6231,10 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
     state.files.push({ name: `Automatico-${who}-${month}-${dev}.cartellino.json`, text, status: "", key, auto, exportedAt: content.exportedAt });
     return true;
   }
-  function autoNewsFrom(beforeAtt, beforeLeaves) {
+  function autoNewsFrom(beforeAtt, beforeLeaves, beforeCancelled) {
     const items = [];
     if (!state.data) return items;
+    for (const l of state.data.cancelledLeaves || []) if (beforeCancelled && !beforeCancelled.has(l.id)) items.push(`↩️ <b>${esc(l.name)}</b> ha <b>annullato</b> ${esc(String(l.type || "").toLowerCase().replace(/_/g, " "))} dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}`);
     for (const l of state.data.leaves) if (!beforeLeaves.has(l.id)) items.push(`🗓️ <b>${esc(l.name)}</b> ha chiesto <b>${esc(String(l.type || "").toLowerCase().replace(/_/g, " "))}</b> dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}`);
     const fresh = state.data.attendances.filter((a) => !beforeAtt.has(a.id));
     const byName = new Map();
@@ -5248,7 +6250,8 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
     if (AUTO.busy || !state.key || !state.company || !state.company.cassetta) return;
     AUTO.busy = true;
     const beforeAtt = new Set(((state.data && state.data.attendances) || []).map((a) => a.id));
-    const beforeLeaves = new Set(((state.data && state.data.leaves) || []).map((l) => l.id));
+    const beforeLeaves = new Set([...((state.data && state.data.leaves) || []), ...((state.data && state.data.cancelledLeaves) || [])].map((l) => l.id));
+    const beforeCancelled = new Set(((state.data && state.data.cancelledLeaves) || []).map((l) => l.id));
     let changed = false;
     try {
       for (let round = 0; round < 20; round++) {
@@ -5271,7 +6274,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
       AUTO.busy = false;
     }
     if (changed && beforeAtt.size + beforeLeaves.size >= 0) {
-      const news = autoNewsFrom(beforeAtt, beforeLeaves);
+      const news = autoNewsFrom(beforeAtt, beforeLeaves, beforeCancelled);
       if (news.length) {
         $("autoNewsList").innerHTML = news.map((n) => `<li>${n}</li>`).join("") + $("autoNewsList").innerHTML;
         $("autoNews").classList.remove("hidden");
@@ -5281,11 +6284,26 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
       }
     }
     renderAuto();
+    renderToday();
+  }
+  /** Azienda nuova: "Ricevi tutto in automatico" parte gia' acceso. Senza internet resta spento (si accende dai Primi passi). */
+  async function enableAutoForNewCompany() {
+    try {
+      await cassettaPost("attiva", "1", { on: true });
+      state.company.cassetta = true;
+      save(state.company);
+      renderAuto();
+      renderStart();
+      renderToday();
+      void autoPoll();
+    } catch {
+      // resta spento: nessun problema, si accende con un clic
+    }
   }
   function autoStart() {
     renderAuto();
     if (AUTO.timer) clearInterval(AUTO.timer);
-    AUTO.timer = setInterval(() => { void autoPoll(); }, 60000);
+    AUTO.timer = setInterval(() => { void autoPoll().then(renderToday); }, 60000);
     void autoPoll();
   }
   window.__cartellinoAuto = { poll: () => autoPoll(), info: () => ({ ...AUTO, on: !!(state.company && state.company.cassetta) }) }; // test automatici
@@ -5531,7 +6549,21 @@ Digital Valut non ne ha una copia.</p>
     try { await folderSaveHandle(h); await attachFolder(h); }
     catch (e) { FOLDER.ok = false; FOLDER.error = e.message || "Errore"; renderFolder(); }
   }
+  function renderSaveBar() {
+    const bar = $("saveBar");
+    if (!bar) return;
+    if (!state.company || !state.key) { bar.classList.add("hidden"); return; }
+    bar.classList.remove("hidden");
+    if (FOLDER.ok && !FOLDER.error) {
+      bar.className = "ok noprint";
+      bar.textContent = `💾 Tutto salvato nella cartella «${(FOLDER.handle && FOLDER.handle.name) || "cartella"}»${FOLDER.savedAt ? " · alle " + FOLDER.savedAt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : ""}`;
+    } else {
+      bar.className = "bad noprint";
+      bar.textContent = FOLDER.needPermission ? "🔓 Tocca qui per ricollegare la cartella dei dati (Windows lo chiede per sicurezza)" : "⚠️ Non sto salvando nella cartella del computer: tocca qui per collegarla";
+    }
+  }
   function renderFolder() {
+    renderSaveBar();
     const el = $("folderState");
     if (!el || !state.company) return;
     $("folderCard").classList.remove("hidden");
@@ -5546,6 +6578,7 @@ Digital Valut non ne ha una copia.</p>
     else el.innerHTML = `<span class="bad">⚠️ Non collegata: i dati sono solo in questo browser.</span>`;
   }
   $("folderPick").onclick = chooseFolder;
+  $("saveBar").onclick = () => { if ($("saveBar").classList.contains("bad")) $("folderWarnBtn").onclick(); };
   $("folderWarnBtn").onclick = async () => {
     if (FOLDER.needPermission && FOLDER.handle) return $("folderReconnect").onclick();
     await chooseFolder();
@@ -5604,17 +6637,52 @@ Digital Valut non ne ha una copia.</p>
     const active = new Set(state.data ? [...state.data.lastReport.keys()] : []);
     const rows = Object.entries(pe).filter(([, v]) => v.invito && !v.eliminato)
       .sort(([, a], [, b]) => (a.invito.cognome + a.invito.nome).localeCompare(b.invito.cognome + b.invito.nome, "it"));
+    // anche chi si è registrato da solo (vecchie aziende senza inviti) compare qui
+    const extra = state.data ? [...state.data.names.entries()].filter(([cf]) => !(pe[cf] && pe[cf].invito)).map(([cf, name]) => [cf, { ...(pe[cf] || {}), invito: { cognome: name, nome: "", mansione: "" }, selfReg: true }]) : [];
+    const all = rows.concat(extra);
+    $("addStaff").open = $("addStaff").open || !all.length; // nessun dipendente: il modulo e' gia' aperto
+    const used = activeStaffCount();
+    $("planInfo").textContent = state.planMax ? `· ${used} su ${state.planMax} del tuo piano` : "";
+    // filtri: tutti / al lavoro / assenti / ore da recuperare / ore non confermate
+    const FILTERS = [["", "Tutti"], ["lavoro", "🟢 Al lavoro"], ["assenti", "⚪ Non timbrato o assenti"], ["recuperare", "🔴 Ore da recuperare"], ["nonconf", "✋ Ore non confermate"]];
+    const sf = state.staffFilter || "";
+    $("staffFilters").innerHTML = all.length > 3 ? FILTERS.map(([k, t]) => `<button type="button" class="chip${sf === k ? " on" : ""}" data-sfilter="${k}">${t}</button>`).join("") : "";
+    $("staffSearch").classList.toggle("hidden", all.length <= 3);
+    const q = String($("staffSearch").value || "").trim().toLowerCase();
+    const prevM = (() => { const t = romeToday(); return new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7); })();
+    const pass = ([cf, v]) => {
+      if (q && !`${v.invito.cognome} ${v.invito.nome} ${v.invito.nome} ${v.invito.cognome} ${cf}`.toLowerCase().includes(q)) return false;
+      if (!sf) return true;
+      if (v.uscito || v.nascosto) return false;
+      const k = personToday(cf, !!v.senzaTelefono).kind;
+      if (sf === "lavoro") return k === "in";
+      if (sf === "assenti") return k !== "in" && k !== "out";
+      if (sf === "recuperare") { const b = balanceOf(cf); return !!b && (b.banca != null ? b.banca : b.mese) <= -15; }
+      if (sf === "nonconf") return !!(state.data && state.data.lastReport.has(cf)) && !confirmOf(cf, prevM);
+      return true;
+    };
     table($("tStaff"),
-      [{ t: "Dipendente" }, { t: "Mansione" }, { t: "Ore al giorno" }, { t: "Stato" }, { t: "" }],
-      rows.map(([cf, v]) => ({ cells: [
-        `<b>${esc(v.invito.cognome)} ${esc(v.invito.nome)}</b><br><span class="note">${esc(cf)}</span>`,
-        esc(v.mansione || v.invito.mansione),
-        `<input type="number" min="1" max="24" step="0.5" data-ore="${esc(cf)}" value="${esc(v.oreGiorno || "")}" placeholder="${esc(String(L.normalizeRules(loadJson("cartellino.orario")).oreGiorno))}" style="width:70px" title="Vuoto = come la ditta. Part-time: scrivi le sue ore.">`,
-        v.uscito ? `<span class="pill bad">Non lavora più qui</span>` : v.senzaTelefono ? `<span class="pill warn">📝 Senza telefono</span>` : active.has(cf) ? `<span class="pill ok">✅ Attivo</span>` : `<span class="pill warn">⏳ Invito mandato</span>`,
-        (v.senzaTelefono ? "" : `<button class="btn-small" data-staff="resend" data-cf="${esc(cf)}">📨 Rimanda invito</button> `) + `<button class="btn-small" data-staff="delete" data-cf="${esc(cf)}">🗑 Elimina</button>`,
-      ] })),
+      [{ t: "Dipendente" }, { t: "Oggi" }, { t: "Ferie" }, { t: "Stato" }],
+      all.filter(pass).map(([cf, v]) => {
+        const ids = `data-cf="${esc(cf)}"`;
+        const last = state.data && state.data.lastReport.get(cf);
+        const stato = v.nascosto ? `<span class="pill warn">Tolto dall'elenco</span>`
+          : v.uscito ? `<span class="pill bad">Uscito il ${esc(new Date(v.uscito).toLocaleDateString("it-IT"))}</span>`
+          : v.senzaTelefono ? `<span class="pill warn">📝 Senza telefono</span>`
+          : active.has(cf) ? `<span class="pill ok" title="${last ? "ultimo invio " + esc(fmtDateTime(last)) : ""}">✅ Attivo</span>`
+          : `<span class="pill warn">⏳ Invito mandato</span>`;
+        const today = v.uscito || v.nascosto ? "" : personToday(cf, !!v.senzaTelefono);
+        const fer = ferieOf(cf);
+        return { cls: v.uscito || v.nascosto ? "invalid" : "", cells: [
+          `<a href="#" data-person="${esc(cf)}"><b>${esc(v.invito.cognome)} ${esc(v.invito.nome)}</b></a> ${saldoPill(cf)}<br><span class="note">${esc(v.mansione || v.invito.mansione || (state.data ? [...state.data.attendances].reverse().find((a) => a.cf === cf && a.task)?.task || "" : ""))}${v.mansioneAt ? " (cambiata)" : ""} · ${esc(cf)}</span>`,
+          today ? `${today.icon} ${today.text}` : "",
+          fer ? `🏖️ ${fer.left}` : "",
+          stato + ` <span class="note" aria-hidden="true">›</span>`,
+        ] };
+      }),
       "Nessun dipendente: crea il primo qui sopra.");
     renderStart();
+    renderToday();
     const sel = $("manCf"), cur = sel.value;
     sel.innerHTML = rows.filter(([, v]) => !v.uscito).map(([cf, v]) => `<option value="${esc(cf)}">${esc(v.invito.cognome)} ${esc(v.invito.nome)}</option>`).join("");
     if (cur) sel.value = cur;
@@ -5624,7 +6692,9 @@ Digital Valut non ne ha una copia.</p>
   const MAN_STORE = "cartellino.manuali";
   function manuals() { try { const v = JSON.parse(localStorage.getItem(MAN_STORE) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
   function buildAllShifts() {
-    const shifts = L.buildShifts(L.applyCorrections(state.data.attendances, state.data.corrections, decisions()));
+    const out = L.applyOutReasons(L.applyCorrections(state.data.attendances, state.data.corrections, decisions()), outOverrides());
+    state.permits = out.permits; // permessi a ore (uscita "permesso / visita" e rientro lo stesso giorno)
+    const shifts = L.buildShifts(out.attendances);
     const pe = people();
     for (const m of manuals()) {
       const v = pe[m.cf] || {};
@@ -5672,7 +6742,16 @@ Digital Valut non ne ha una copia.</p>
     const link = L.inviteLink(state.company.appUrl || appUrl, signed);
     showSend(`Invito per ${v.invito.cognome} ${v.invito.nome}`, "Mandalo con WhatsApp (o fagli inquadrare il QR): lo tocca e Cartellino si attiva già con i suoi dati. Il link è solo per lui.", link);
   }
+  /** Dipendenti che contano per il piano: creati dal datore, non eliminati, non usciti. */
+  function activeStaffCount() {
+    return Object.values(people()).filter((v) => v && v.invito && !v.eliminato && !v.uscito).length;
+  }
+  window.__cartellinoPlan = () => ({ max: state.planMax || 0, used: activeStaffCount() }); // test automatici
   $("newInvite").onclick = async () => {
+    if (state.planMax && activeStaffCount() >= state.planMax) {
+      $("newError").textContent = `Il tuo piano arriva a ${state.planMax} dipendenti. Per aggiungerne altri chiama Digital Valut (info@digitalvalut.it). Chi non lavora più qui non conta: "Non lavora più qui" libera il posto.`;
+      return;
+    }
     const data = { nome: $("newNome").value, cognome: $("newCognome").value, cf: $("newCf").value.replace(/\s+/g, "").toUpperCase(), mansione: $("newMansione").value };
     const err = L.checkEmployee(data);
     if (err) { $("newError").textContent = err; return; }
@@ -5683,26 +6762,52 @@ Digital Valut non ne ha una copia.</p>
     const prev = pe[data.cf] || {};
     pe[data.cf] = { ...prev, eliminato: false, uscito: prev.eliminato ? null : prev.uscito,
       senzaTelefono: noPhone,
+      oreGiorno: (() => { const n = Number(String($("newOre").value).replace(",", ".")); return n > 0 && n <= 24 ? n : (prev.oreGiorno || null); })(),
+      sabato: $("newSabato").checked,
       invito: { at: new Date().toISOString(), nome: L.normalizeName(data.nome), cognome: L.normalizeName(data.cognome), mansione: data.mansione.replace(/\s+/g, " ").trim() } };
     if (!prev.mansione) delete pe[data.cf].mansione;
     saveJson(PEOPLE_STORE, pe);
     for (const id of ["newNome", "newCognome", "newCf", "newMansione"]) $(id).value = "";
     $("newNoPhone").checked = false;
+    $("newOre").value = "";
+    $("newSabato").checked = false;
     renderStaff();
     if (noPhone) { $("manualBox").open = true; $("manCf").value = data.cf; }
     else await sendInvite(data.cf);
     if (state.contents.length) await recompute();
   };
-  $("tStaff").addEventListener("change", async (e) => {
+  document.addEventListener("change", async (e) => {
     const inp = e.target.closest("[data-ore]");
-    if (!inp) return;
-    const pe = people(), cf = inp.dataset.ore;
-    const n = Number(String(inp.value).replace(",", "."));
-    pe[cf] = { ...(pe[cf] || {}), oreGiorno: n > 0 && n <= 24 ? n : null };
+    const sab = e.target.closest("[data-sab]");
+    const banca = e.target.closest("[data-banca]");
+    const fer = e.target.closest("[data-ferie]");
+    const ferA = e.target.closest("[data-ferieanno]");
+    if (!inp && !sab && !banca && !fer && !ferA) return;
+    const pe = people();
+    if (fer) {
+      // "ferie rimaste OGGI": si riparte da oggi (le ferie gia' chieste da oggi in poi le toglie il conto)
+      const cf = fer.dataset.ferie, raw = String(fer.value).trim().replace(",", "."), n = Number(raw);
+      const today = romeToday();
+      const future = raw === "" ? 0 : L.leaveBalance({ cf, leaves: state.data ? countedLeaves() : [], rules: rules(), base: 0, baseDate: today, today }).used;
+      pe[cf] = { ...(pe[cf] || {}), ferieBase: raw === "" || !(n >= 0) ? null : n + future, ferieDal: raw === "" ? null : today };
+    } else if (ferA) {
+      const cf = ferA.dataset.ferieanno, n = Number(String(ferA.value).replace(",", "."));
+      pe[cf] = { ...(pe[cf] || {}), ferieAnno: n > 0 && n <= 60 ? n : null };
+    } else if (banca) {
+      const cf = banca.dataset.banca, on = banca.value === "1", old = pe[cf] || {};
+      // la banca ore parte da OGGI (prima i suoi straordinari erano pagati)
+      pe[cf] = { ...old, bancaOre: on, bancaOreDal: on ? (old.bancaOre ? old.bancaOreDal : romeToday()) : null };
+    } else if (inp) {
+      const cf = inp.dataset.ore, n = Number(String(inp.value).replace(",", "."));
+      pe[cf] = { ...(pe[cf] || {}), oreGiorno: n > 0 && n <= 24 ? n : null };
+    } else {
+      pe[sab.dataset.sab] = { ...(pe[sab.dataset.sab] || {}), sabato: sab.checked };
+    }
     saveJson(PEOPLE_STORE, pe);
-    if (state.data) safeRender();
+    if (state.data) safeRender(); else { renderStaff(); renderPerson(); }
+    if (fer || ferA) void pushFerie((fer || ferA).dataset.ferie || (fer || ferA).dataset.ferieanno);
   });
-  $("tStaff").addEventListener("click", async (e) => {
+  document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-staff]");
     if (!b) return;
     const cf = b.dataset.cf, pe = people(), v = pe[cf];
