@@ -294,7 +294,7 @@
       <div class="steps3">
         <div><b class="n">📷</b>Apri <b>Cartellino</b> e tocca <b>INQUADRA IL QR</b></div>
         <div><b class="n">✅</b><b>ENTRATA</b> quando arrivi,<br><b>USCITA</b> quando vai via<br><span style="font-size:14px">(anche pausa e pranzo)</span></div>
-        <div><b class="n">📤</b>A fine mese:<br><b>Invia report</b> all'ufficio</div>
+        <div id="sheetStep3"><b class="n">📤</b>A fine mese:<br><b>Invia report</b> all'ufficio</div>
       </div>
       <p class="reportto hidden" id="sheetReportTo"></p>
       <p class="first" id="sheetFirst"><b>La prima volta:</b> tocca l'<b>INVITO</b> che ti ha mandato l'azienda (WhatsApp): Cartellino si attiva già con i tuoi dati.</p>
@@ -4401,7 +4401,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202611300945"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202611301015"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4886,7 +4886,7 @@ var qrcode = function() {
     const decided = d.leaves.filter((l) => l.valid && shown(l.cf) && dec[l.id]).sort((a, b) => (dec[b.id].at || "").localeCompare(dec[a.id].at || "")).slice(0, 5);
     const monthStart = thisMonth + "-01";
     const noReport = cfs.filter((cf) => !(pe[cf] && pe[cf].uscito) && (!d.lastReport.get(cf) || ymd(new Date(d.lastReport.get(cf))) < monthStart));
-    const todo = [];
+    const todo = [], history = []; // history = decisioni gia' prese: si vedono solo se il datore apre il riquadro
     const ovs = L.leaveOverlaps(d.leaves, dec);
     const ovText = (l) => {
       const others = ovs.get(l.id) || [];
@@ -4927,11 +4927,11 @@ var qrcode = function() {
         <span style="flex:1"></span><button class="btn-small" data-person="${esc(c.cf)}">Apri la cartella</button></li>`);
     }
     for (const l of (d.cancelledLeaves || []).filter((x) => shown(x.cf) && String(x.cancelledAt || "").slice(0, 10) >= recentCancel)) {
-      todo.push(`<li class="done"><span class="pill">↩️ Annullata dal dipendente</span> ${esc(nameOf(l.cf))} — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}${dec[l.id] && dec[l.id].esito === "APPROVATA" ? " (era approvata)" : ""}</li>`);
+      history.push(`<li class="done"><span class="pill">↩️ Annullata dal dipendente</span> ${esc(nameOf(l.cf))} — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}${dec[l.id] && dec[l.id].esito === "APPROVATA" ? " (era approvata)" : ""}</li>`);
     }
     for (const l of decided) {
       const ok = dec[l.id].esito === "APPROVATA";
-      todo.push(`<li class="done"><span class="pill ${ok ? "ok" : "bad"}">${ok ? "✓ Approvata" : "✗ Rifiutata"}</span> ${esc(nameOf(l.cf))} — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}</li>`);
+      history.push(`<li class="done"><span class="pill ${ok ? "ok" : "bad"}">${ok ? "✓ Approvata" : "✗ Rifiutata"}</span> ${esc(nameOf(l.cf))} — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}</li>`);
     }
     const ob = outbox();
     const outCfs = Object.keys(ob).filter((cf) => (ob[cf] || []).length);
@@ -4939,7 +4939,8 @@ var qrcode = function() {
       `<li style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0"><b>${esc(nameOf(cf))}</b><span class="note">${ob[cf].map((x) => esc(describe(x))).join(" · ")}</span>
        <span style="flex:1"></span><button class="primary btn-small" data-act="send" data-cf="${esc(cf)}">📤 Invia ${ob[cf].length === 1 ? "la risposta" : `le ${ob[cf].length} risposte`}</button></li>`).join("")}</ul>
        <p class="note" style="margin:6px 0 0">Un solo messaggio per dipendente: lo tocca e il suo telefono si aggiorna.</p></div>` : "";
-    const todoHtml = outHtml + `<div class="todo"><h3>📋 Da fare</h3>${todo.length ? `<ul>${todo.join("")}</ul>` : '<p class="ok" style="margin:0">✓ Tutto in ordine: niente da fare.</p>'}</div>`;
+    const todoHtml = outHtml + `<div class="todo"><h3>📋 Da fare</h3>${todo.length ? `<ul>${todo.join("")}</ul>` : '<p class="ok" style="margin:0;font-size:17px">✓ Niente da decidere.</p>'}`
+      + (history.length ? `<details class="hist" style="margin-top:10px"><summary class="note" style="cursor:pointer">🕘 Ultime decisioni (${history.length})</summary><ul>${history.join("")}</ul></details>` : "") + `</div>`;
     const nTodo = pending.length + outCfs.length;
     $("badgeOggi").textContent = nTodo;
     $("badgeOggi").classList.toggle("hidden", !nTodo);
@@ -5378,6 +5379,9 @@ var qrcode = function() {
     qr.make();
     $("qrBox").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
     $("sheetPlace").textContent = "📍 " + sede.nome;
+    $("sheetStep3").innerHTML = state.company.cassetta
+      ? `<b class="n">📬</b>Tutto arriva<br><b>da solo</b> all'ufficio`
+      : `<b class="n">📤</b>A fine mese:<br><b>Invia report</b> all'ufficio`;
     $("sheetFirst").innerHTML = state.company.soloInvitati
       ? `<b>La prima volta:</b> tocca l'<b>INVITO</b> che ti ha mandato l'azienda (WhatsApp): Cartellino si attiva già con i tuoi dati.`
       : `<b>La prima volta:</b> inquadra questo QR con la <b>fotocamera</b> del telefono e tocca il link (iPhone: "Aggiungi alla schermata Home"). Ti registri una sola volta.`;
@@ -6314,9 +6318,9 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
     const anyStaff = Object.values(people()).some((v) => v && v.invito && !v.eliminato);
     return [
       { id: "folder", done: !!(FOLDER && FOLDER.ok), t: "📁 Collega la cartella dei dati (mai più dati persi)", b: "Collega" },
-      { id: "sos", done: !!c.recupero, t: "🆘 Stampa il foglio di emergenza (password persa)", b: "Vai" },
-      { id: "sheet", done: !!c.cartelloStampato, t: "🖨️ Stampa il cartello \"TIMBRA QUI\" e appendilo", b: "Vai" },
-      { id: "staff", done: anyStaff, t: "👷 Crea il primo dipendente e mandagli l'invito", b: "Vai" },
+      { id: "sos", done: !!c.recupero, t: "🆘 Stampa il foglio di emergenza (password persa)", b: "Crealo" },
+      { id: "sheet", done: !!c.cartelloStampato, t: "🖨️ Stampa il cartello \"TIMBRA QUI\" e appendilo", b: "🖨️ Stampa" },
+      { id: "staff", done: anyStaff, t: "👷 Crea il primo dipendente e mandagli l'invito", b: "Crea" },
       { id: "auto", done: !!c.cassetta || !!c.cassettaNo, t: "📬 Ricevi tutto in automatico (consigliato: nessuno deve mandare niente)", b: "Accendi", no: true },
     ];
   }
@@ -6336,7 +6340,12 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Orario di lavoro e con
     if (id === "auto") { setView("qr"); $("autoCard").scrollIntoView({ behavior: "smooth" }); if (!$("optAuto").checked) $("optAuto").click(); return; }
     if (id === "folder") return $("folderWarnBtn").onclick();
     if (id === "sos") { setView("qr"); $("sosCard").scrollIntoView({ behavior: "smooth" }); return; }
-    if (id === "sheet") { setView("qr"); return; }
+    if (id === "sheet") {
+      const back = document.body.dataset.view || "oggi";
+      setView("qr"); // il cartello si stampa dalla sua pagina…
+      setTimeout(() => { $("printBtn").click(); setView(back); toast("🖨️ Cartello mandato alla stampante: appendilo all'ingresso."); }, 150); // …e si torna dove eri
+      return;
+    }
     if (id === "staff") { $("staffCard").scrollIntoView({ behavior: "smooth" }); $("newNome").focus(); }
   });
 
