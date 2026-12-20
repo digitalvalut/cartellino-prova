@@ -3309,6 +3309,9 @@ var qrcode = function() {
     const names = new Map(); // cf -> "Cognome Nome"
     const chains = new Map(); // chiave del telefono -> [{ seq, prev, payload, when, cf }]
     const deviceUsers = new Map(); // impronta del telefono -> Set(cf)
+    const deviceKeys = new Map(); // impronta del telefono -> sua chiave pubblica (per mandargli i messaggi)
+    const deviceCaps = new Map(); // impronta del telefono -> cosa sa fare la sua app (dal suo report piu' recente)
+    const deviceAt = new Map();
     const lastReport = new Map(); // cf -> data del report più recente
 
     for (const c of contents) {
@@ -3320,6 +3323,11 @@ var qrcode = function() {
       if (c.devicePublicKey) {
         try {
           fp = await fingerprint(c.devicePublicKey);
+          deviceKeys.set(fp, c.devicePublicKey);
+          if (isIsoDateTime(c.exportedAt) && (!deviceAt.has(fp) || c.exportedAt > deviceAt.get(fp))) {
+            deviceAt.set(fp, c.exportedAt);
+            deviceCaps.set(fp, new Set(Array.isArray(c.caps) ? c.caps.filter((x) => typeof x === "string").slice(0, 20) : []));
+          }
         } catch {
           issues.push({ cf: c.cf, id: null, text: "Chiave del telefono non valida nel report: verificare." });
         }
@@ -3479,7 +3487,7 @@ var qrcode = function() {
     }
     attendances.sort((x, y) => x.timestamp.localeCompare(y.timestamp));
     leaves.sort((x, y) => x.startDate.localeCompare(y.startDate));
-    return { attendances, leaves, corrections, confirmations, caps, storico, issues, devices, names, lastReport };
+    return { attendances, leaves, corrections, confirmations, caps, storico, issues, devices, names, lastReport, deviceKeys, deviceCaps };
   }
 
   /**
@@ -4504,7 +4512,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612131341"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612201213"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5011,6 +5019,12 @@ var qrcode = function() {
       return f.left < 0 ? `<br><span class="pill bad">⚠️ Ferie finite</span> <small>se approvi va sotto di ${-f.left} ${-f.left === 1 ? "giorno" : "giorni"}</small>`
         : `<br><small>🏖️ se approvi, gli restano <b>${f.left}</b> ${f.left === 1 ? "giorno" : "giorni"} di ferie</small>`;
     };
+    for (const a of phoneAsks()) {
+      todo.push(`<li style="background:#fee2e2;border-radius:8px;padding-left:8px"><span class="pill bad">📱 Telefono nuovo</span> <b>${esc(nameOf(a.cf))}</b> timbra da un altro telefono
+        <small>(${a.n} ${a.n === 1 ? "registrazione" : "registrazioni"} in attesa, non si perdono)</small>
+        <span style="flex:1"></span><button class="btn-ok" data-act="phone-ok" data-id="${esc(a.fp)}" data-cf="${esc(a.cf)}" data-first="${esc(a.first)}">✓ È il suo telefono</button>
+        <button class="btn-no" data-act="phone-no" data-id="${esc(a.fp)}" data-cf="${esc(a.cf)}">✗ Blocca questo telefono</button></li>`);
+    }
     for (const l of pending) {
       todo.push(`<li${isUrgent(l) ? ' style="background:#fef9c3;border-radius:8px;padding-left:8px"' : ""}>${isUrgent(l) ? '<span class="pill bad">⚡ URGENTE</span> ' : ""}<span class="pill warn">Da decidere</span> <b>${esc(nameOf(l.cf))}</b> — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}${ferieText(l)}${ovText(l)}
         <span style="flex:1"></span><button class="btn-ok" data-act="approve" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✓ Approva</button>
@@ -5049,7 +5063,7 @@ var qrcode = function() {
        <p class="note" style="margin:6px 0 0">Un solo messaggio per dipendente: lo tocca e il suo telefono si aggiorna.</p></div>` : "";
     const todoHtml = outHtml + `<div class="todo"><h3>📋 Da fare</h3>${todo.length ? `<ul>${todo.join("")}</ul>` : '<p class="ok" style="margin:0;font-size:17px">✓ Niente da decidere.</p>'}`
       + (history.length ? `<details class="hist" style="margin-top:10px"><summary class="note" style="cursor:pointer">🕘 Ultime decisioni (${history.length})</summary><ul>${history.join("")}</ul></details>` : "") + `</div>`;
-    const nTodo = pending.length + outCfs.length;
+    const nTodo = pending.length + outCfs.length + phoneAsks().length;
     $("badgeOggi").textContent = nTodo;
     $("badgeOggi").classList.toggle("hidden", !nTodo);
 
@@ -5403,6 +5417,16 @@ var qrcode = function() {
         dd["visto:" + id] = { esito: "CORRETTO", at: new Date().toISOString() };
         saveJson(DEC_STORE, dd);
         safeRender();
+        return;
+      }
+      if (act === "phone-ok" || act === "phone-no") {
+        const before = (loadJson(PHONE_STORE)[cf] || {}).ok;
+        if (act === "phone-ok") phoneAuthorize(cf, id, b.dataset.first || "");
+        else if (!confirm(`Bloccare questo telefono di ${who}? Le sue timbrature da quel telefono non conteranno (restano visibili nei Controlli). Potrai sbloccarlo dalla sua cartella.`)) return;
+        else phoneBlock(cf, id);
+        await recompute();
+        if (act === "phone-ok") { await phoneNotify(cf, id, true); if (before && before !== id) await phoneNotify(cf, before, false); }
+        else await phoneNotify(cf, id, false);
         return;
       }
       if (act === "svc-yes" || act === "svc-no") {
@@ -6215,6 +6239,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Dati della ditta": la 
       <h3>🕐 Ultime timbrature</h3>
       ${shifts.length ? `<div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Ore</th><th>Luogo</th><th></th></tr></thead><tbody>${shifts.map((x) => `<tr class="${x.anomaly ? "anom" : ""}"><td>${esc(fmtDate(x.date))}</td><td>${esc(x.in || "—")}</td><td>${esc(x.out || "—")}</td><td>${x.minutes != null ? fm(x.minutes) : ""}</td><td>${x.route ? placeCell(x) : esc(x.place || "")}</td><td>${x.manual ? `<span class="pill warn">✍️ scritto da te</span>` : x.anomaly ? (isSeen(shiftKey(x)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(x.anomaly)}</span>`) : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna timbratura ancora.</p>`}
       ${allShifts > shifts.length ? `<p style="margin:6px 0 0"><button class="btn-small" data-pshowall="${esc(cf)}">📅 Mostra tutto (${Math.min(allShifts, 62)} turni)</button></p>` : ""}
+      ${phoneLine(cf)}
       <h3>⚙️ Azioni</h3>
       <div class="acts">
         ${!v.senzaTelefono && !v.uscito && v.invito ? `<button class="btn-small" data-staff="resend" ${ids}>📨 Rimanda invito</button>` : ""}
@@ -6406,7 +6431,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     const d = state.data;
     if (!d) return 0;
     const dec = decisions(), pe = people(), shown = (cf) => !(pe[cf] && pe[cf].nascosto);
-    return d.leaves.filter((l) => l.valid && shown(l.cf) && !dec[l.id]).length + d.corrections.filter((c) => c.valid && shown(c.cf) && c.tipo === "USCITA" && !dec[c.id]).length + serviceAsks().length;
+    return d.leaves.filter((l) => l.valid && shown(l.cf) && !dec[l.id]).length + d.corrections.filter((c) => c.valid && shown(c.cf) && c.tipo === "USCITA" && !dec[c.id]).length + serviceAsks().length + phoneAsks().length;
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-tfilter]");
@@ -6444,6 +6469,9 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
 
   /** Chiave del telefono dell'operaio (dall'ultimo report arrivato da lui): serve a chiudere la risposta solo per lui. */
   function deviceKeyFor(cf) {
+    // le risposte vanno SOLO al telefono autorizzato dal datore (mai a un telefono nuovo in attesa o bloccato)
+    const e = loadJson(PHONE_STORE)[cf];
+    if (e && e.ok && state.data && state.data.deviceKeys && state.data.deviceKeys.get(e.ok)) return state.data.deviceKeys.get(e.ok);
     let best = null;
     for (const c of state.contents) if (c.cf === cf && c.devicePublicKey && (!best || String(c.exportedAt || "") > String(best.exportedAt || ""))) best = c;
     return best ? best.devicePublicKey : null;
@@ -6734,7 +6762,7 @@ Digital Valut non ne ha una copia.</p>
     try { const fh = await dir.getFileHandle(name); return await (await fh.getFile()).text(); } catch { return null; }
   }
   function snapshot() {
-    return { company: state.company, luoghi: loadPlaces(), decisioni: decisions(), dipendenti: people(), dainviare: outbox(), orario: loadJson("cartellino.orario"), manuali: manuals(), noteConsulente: datoreNotes() };
+    return { company: state.company, luoghi: loadPlaces(), decisioni: decisions(), dipendenti: people(), dainviare: outbox(), orario: loadJson("cartellino.orario"), manuali: manuals(), noteConsulente: datoreNotes(), telefoni: loadJson(PHONE_STORE) };
   }
   const rawSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* il browser non salva */ } };
   /** Computer nuovo: tutto com'era nella cartella. */
@@ -6746,6 +6774,7 @@ Digital Valut non ne ha una copia.</p>
     rawSet("cartellino.orario", snap.orario || {});
     rawSet("cartellino.manuali", Array.isArray(snap.manuali) ? snap.manuali : []);
     rawSet(NOTE_STORE, Array.isArray(snap.noteConsulente) ? snap.noteConsulente : []);
+    rawSet(PHONE_STORE, snap.telefoni && typeof snap.telefoni === "object" ? snap.telefoni : {});
   }
   /** Stesso computer: si unisce quello che è stato fatto altrove, senza perdere niente di quello che c'è qui. */
   function mergeSnapshot(snap) {
@@ -6777,6 +6806,13 @@ Digital Valut non ne ha una copia.</p>
     const nn = datoreNotes();
     for (const n of Array.isArray(snap.noteConsulente) ? snap.noteConsulente : []) if (n && n.id && !nn.some((x) => x.id === n.id)) nn.push(n);
     rawSet(NOTE_STORE, nn);
+    // telefoni autorizzati: per ogni dipendente vale la scelta piu' recente; "_dal" = la data piu' vecchia
+    const ph = loadJson(PHONE_STORE), sp = snap.telefoni && typeof snap.telefoni === "object" ? snap.telefoni : {};
+    for (const [k, v] of Object.entries(sp)) {
+      if (k === "_dal") { if (typeof v === "string" && (!ph._dal || v < ph._dal)) ph._dal = v; continue; }
+      if (v && typeof v === "object" && (!ph[k] || String(v.at || "") > String(ph[k].at || ""))) ph[k] = v;
+    }
+    rawSet(PHONE_STORE, ph);
     if (snap.company && state.company) {
       for (const k of ["soloInvitati", "gps", "soloQr"]) if (snap.company[k] && !state.company[k]) state.company[k] = snap.company[k];
       try { localStorage.setItem(STORE, JSON.stringify(state.company)); } catch { /* il browser non salva */ }
@@ -6911,6 +6947,109 @@ Digital Valut non ne ha una copia.</p>
 
   // ---------------------------------------------------------- dipendenti creati SOLO dal datore (invito firmato)
   /** Con "solo dipendenti invitati": i report di chi non è stato invitato (o è stato eliminato) NON contano. */
+  // ---------------------------------------------------------- UN SOLO TELEFONO PER DIPENDENTE (deciso dal datore)
+  // Il primo telefono e' quello buono. Un telefono nuovo puo' timbrare, ma le sue registrazioni "aspettano" (non contano
+  // e non si perdono) finche' il datore non dice "È il suo telefono" (il vecchio si blocca da solo) o "Blocca".
+  // cf -> { ok: impronta del telefono buono, okFrom, prima: { impronta vecchia: valida fino a }, no: [bloccati], at }
+  const PHONE_STORE = "cartellino.telefoni";
+  const recTime = (r) => r.timestamp || r.createdAt || "";
+  function phoneFilter(d) {
+    const all = loadJson(PHONE_STORE);
+    let changed = false;
+    if (!all._dal) { all._dal = new Date().toISOString(); changed = true; } // da quando c'e' questa regola
+    const lists = ["attendances", "leaves", "corrections", "confirmations"];
+    const seen = new Map(); // cf -> Map(impronta -> { first, last })
+    for (const k of lists) for (const r of d[k] || []) {
+      const fp = r.devicePrint, time = recTime(r);
+      if (!fp || fp === "?" || !time) continue;
+      if (!seen.has(r.cf)) seen.set(r.cf, new Map());
+      const m = seen.get(r.cf), x = m.get(fp) || { first: time, last: time };
+      if (time < x.first) x.first = time;
+      if (time > x.last) x.last = time;
+      m.set(fp, x);
+    }
+    for (const [cf, m] of seen) {
+      if (all[cf]) continue;
+      const fps = [...m.entries()];
+      // telefoni usati PRIMA di questa regola: vanno tutti bene (vale l'ultimo usato); quelli nuovi aspettano il datore
+      const old = fps.filter(([, x]) => x.first < all._dal).sort((a, b) => b[1].last.localeCompare(a[1].last));
+      const ok = old[0] || fps.sort((a, b) => a[1].first.localeCompare(b[1].first))[0];
+      const prima = {};
+      for (const [fp] of old) if (fp !== ok[0]) prima[fp] = ok[1].first;
+      all[cf] = { ok: ok[0], okFrom: ok[1].first, prima, no: [], at: new Date().toISOString() };
+      changed = true;
+    }
+    if (changed) saveJson(PHONE_STORE, all);
+    const info = new Map(); // cf -> { wait: Map(fp -> {n, first}), blocked: Map(fp -> {n, first}) }
+    const slot = (cf) => { if (!info.has(cf)) info.set(cf, { wait: new Map(), blocked: new Map() }); return info.get(cf); };
+    const add = (mp, fp, time) => { const x = mp.get(fp) || { n: 0, first: time }; x.n++; if (time && time < x.first) x.first = time; mp.set(fp, x); };
+    const keep = (r) => {
+      const e = all[r.cf], fp = r.devicePrint, time = recTime(r);
+      if (!e || !fp || fp === "?" || fp === e.ok) return true;
+      if (e.prima && e.prima[fp] && time && time < e.prima[fp]) return true; // telefono vecchio, prima del cambio
+      if ((e.no || []).includes(fp)) add(slot(r.cf).blocked, fp, time);
+      else add(slot(r.cf).wait, fp, time); // telefono nuovo (o quello vecchio usato dopo il cambio): decide il datore
+      return false; // non conta, ma resta nell'archivio: niente si perde
+    };
+    for (const k of lists) if (d[k]) d[k] = d[k].filter(keep);
+    d.phones = info;
+    // il vecchio avviso "report da N telefoni" non serve piu': ci pensa la richiesta in "Oggi"
+    d.issues = d.issues.filter((i) => !/^Report inviati da \d+ telefoni diversi/.test(i.text));
+    for (const [cf, x] of info) {
+      let nb = 0; for (const v of x.blocked.values()) nb += v.n;
+      if (nb) d.issues.push({ cf, id: null, text: `${nb} ${nb === 1 ? "registrazione" : "registrazioni"} da un telefono BLOCCATO: non ${nb === 1 ? "conta" : "contano"}.` });
+    }
+  }
+  /** Una riga nella cartella del dipendente: il suo telefono (e i bottoni se ce n'e' uno nuovo o bloccato). */
+  function phoneLine(cf) {
+    const d = state.data, e = loadJson(PHONE_STORE)[cf];
+    if (!e || !d || !d.phones) return e ? `<p class="note">📱 Usa un solo telefono, autorizzato ✅</p>` : "";
+    const x = d.phones.get(cf), btn = (act, fp, first, t, cls) => `<button class="${cls}" data-act="${act}" data-id="${esc(fp)}" data-cf="${esc(cf)}" data-first="${esc(first || "")}">${t}</button>`;
+    const rows = [];
+    if (x) {
+      for (const [fp, v] of x.wait) rows.push(`<p class="note">📱 <b>Telefono nuovo</b> in attesa (${v.n} registrazioni, non si perdono) ${btn("phone-ok", fp, v.first, "✓ È il suo telefono", "btn-ok")} ${btn("phone-no", fp, "", "✗ Blocca", "btn-no")}</p>`);
+      for (const [fp, v] of x.blocked) rows.push(`<p class="note">📱 Un telefono <b>bloccato</b> (${v.n} registrazioni non contano) ${btn("phone-ok", fp, v.first, "Sblocca: è il suo telefono", "btn-small")}</p>`);
+    }
+    return rows.join("") || `<p class="note">📱 Usa un solo telefono, autorizzato ✅</p>`;
+  }
+  /** Telefoni nuovi che aspettano il si' del datore: [{ cf, fp, n, first }] */
+  function phoneAsks() {
+    const out = [], pe = people(), d = state.data;
+    if (!d || !d.phones) return out;
+    for (const [cf, x] of d.phones) {
+      if (pe[cf] && (pe[cf].nascosto || pe[cf].uscito || pe[cf].eliminato)) continue;
+      for (const [fp, v] of x.wait) out.push({ cf, fp, n: v.n, first: v.first });
+    }
+    return out;
+  }
+  /** "È il suo telefono": il nuovo diventa quello buono (conta anche quello che aveva gia' timbrato), il vecchio si blocca. */
+  function phoneAuthorize(cf, fp, first) {
+    const all = loadJson(PHONE_STORE), e = all[cf] || { prima: {}, no: [] };
+    const from = first || new Date().toISOString();
+    const prima = { ...(e.prima || {}) };
+    if (e.ok && e.ok !== fp) prima[e.ok] = from;
+    delete prima[fp];
+    all[cf] = { ok: fp, okFrom: from, prima, no: (e.no || []).filter((x) => x !== fp), at: new Date().toISOString() };
+    saveJson(PHONE_STORE, all);
+  }
+  /** Avvisa QUEL telefono (con la cassetta e se la sua app lo capisce): "autorizzato" o "non autorizzato". */
+  async function phoneNotify(cf, fp, ok) {
+    const d = state.data;
+    if (!fp || !d || !state.key || !state.company || !state.company.cassetta) return;
+    const key = d.deviceKeys && d.deviceKeys.get(fp), caps = d.deviceCaps && d.deviceCaps.get(fp);
+    if (!key || !caps || !caps.has("telefono")) return; // app vecchia: le sue timbrature comunque non contano
+    try {
+      const signed = await L.createCompanyMessage(state.key, { tenantId: state.company.code, cf, kind: "pacchetto", items: [{ k: "telefono", ok, fp }] });
+      const sealed = await L.sealForDevice(key, state.company.code, signed);
+      await cassettaPost("consegna", `${sealed.to}|${sealed.digest}`, { to: sealed.to, data: sealed.data });
+    } catch { /* il telefono resta comunque escluso dai conti */ }
+  }
+  function phoneBlock(cf, fp) {
+    const all = loadJson(PHONE_STORE), e = all[cf] || { prima: {}, no: [] };
+    all[cf] = { ...e, no: [...new Set([...(e.no || []), fp])], at: new Date().toISOString() };
+    saveJson(PHONE_STORE, all);
+  }
+
   function filterAuthorized(d) {
     const pe = people();
     const strictly = !!(state.company && state.company.soloInvitati);
@@ -6928,6 +7067,7 @@ Digital Valut non ne ha una copia.</p>
     d.corrections = d.corrections.filter(keep);
     for (const cf of late) d.issues.push({ cf, id: null, text: "Ha timbrato DOPO l'uscita dall'azienda: queste timbrature non contano." });
     for (const cf of outsiders) d.issues.push({ cf, id: null, text: "NON è tra i dipendenti invitati: le sue timbrature non contano. Se lavora per te, crealo in \"I tuoi dipendenti\"." });
+    phoneFilter(d);
   }
 
   function renderStaff() {
