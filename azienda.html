@@ -3544,7 +3544,7 @@ var qrcode = function() {
     const why = (a) => (a.type === "USCITA" && ov[a.cf + "|" + a.id] === "SERVIZIO" ? "SERVIZIO" : a.motivo);
     const byCf = new Map();
     for (const a of attendances || []) { if (!byCf.has(a.cf)) byCf.set(a.cf, []); byCf.get(a.cf).push(a); }
-    const drop = new Set(), permits = [], routes = new Map();
+    const drop = new Set(), permits = [], routes = new Map(), back = new Map(), returned = new Set(); // back: ENTRATA di rientro -> { motivo, dalle, minuti }
     for (const list of byCf.values()) {
       const ok = list.filter((a) => a.valid !== false).sort((x, y) => String(x.timestamp).localeCompare(String(y.timestamp)));
       let head = null; // l'ENTRATA che apre il turno (per il GIRO dei luoghi: A -> B -> C)
@@ -3560,7 +3560,12 @@ var qrcode = function() {
         if (motivo === "SERVIZIO") {
           drop.add(a); drop.add(b);
           if (head) { if (!routes.has(head)) routes.set(head, []); routes.get(head).push({ out: a, back: b }); }
-        } else if (motivo === "PERMESSO") {
+        } else {
+          // rientro da permesso/visita o da motivi personali: si vede, con quanto e' stato fuori (tempo NON contato come lavoro)
+          back.set(b, { motivo, dalle: a.time || romeTime(a.timestamp), minuti: Math.max(0, Math.round(gap / 60000)) });
+          returned.add(a); // l'uscita ha il suo rientro: basta l'etichetta sul rientro
+        }
+        if (motivo === "PERMESSO") {
           const min = Math.round((Date.parse(b.timestamp) - Date.parse(a.timestamp)) / 60000);
           if (min > 0 && min < 1440) permits.push({ cf: a.cf, name: a.name, date: da, minutes: min, from: a.time || romeTime(a.timestamp), to: b.time || romeTime(b.timestamp) });
         }
@@ -3573,10 +3578,16 @@ var qrcode = function() {
       // tappa 1 = l'entrata; ogni uscita "per lavoro" chiude la tappa prima (km di arrivo), ogni rientro ne apre una nuova
       const st = [stop(a, pairs[0].out)];
       pairs.forEach((x, k) => st.push(stop(x.back, pairs[k + 1] ? pairs[k + 1].out : null)));
-      return { ...a, route: st };
+      // le uscite "per lavoro" restano visibili: dalle ... alle ... (il turno resta unico per le ore)
+      const trips = pairs.map((x) => ({ from: x.out.time || romeTime(x.out.timestamp), to: x.back.time || romeTime(x.back.timestamp) }));
+      return { ...a, route: st, trips };
     };
     return {
-      attendances: (attendances || []).filter((a) => !drop.has(a)).map((a) => (routes.has(a) ? withRoute(a) : a)),
+      attendances: (attendances || []).filter((a) => !drop.has(a)).map((a) => {
+        const x = routes.has(a) ? withRoute(a) : a;
+        const y = back.has(a) ? { ...x, rientro: back.get(a) } : x;
+        return returned.has(a) ? { ...y, rientrato: true } : y;
+      }),
       permits,
     };
   }
@@ -3672,6 +3683,9 @@ var qrcode = function() {
       placeTipo: (inRec && inRec.place && inRec.place.tipo) || (outRec && outRec.place && outRec.place.tipo) || "",
       placeIds: [inRec && inRec.place && inRec.place.id, outRec && outRec.place && outRec.place.id].filter(Boolean),
       route: inRec && inRec.route && inRec.route.length > 1 ? km.stops : null, // giro dei luoghi (uscite per lavoro)
+      trips: inRec && Array.isArray(inRec.trips) && inRec.trips.length ? inRec.trips : null, // uscite per lavoro: [{ from, to }]
+      outMotivo: outRec && outRec.motivo && !outRec.rientrato ? outRec.motivo : null, // uscita SENZA rientro (per lavoro, permesso, personale)
+      rientro: inRec && inRec.rientro ? inRec.rientro : null, // questo turno e' un RIENTRO: { motivo, dalle }
       kmIn: inRec && inRec.km != null ? inRec.km : null,
       kmOut: outRec && outRec.km != null ? outRec.km : null,
       km: km.total, // km fatti con i mezzi nel turno (null = non chiesti)
@@ -4512,7 +4526,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612201213"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612221545"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4960,11 +4974,27 @@ var qrcode = function() {
     el.innerHTML = `<thead><tr>${th}</tr></thead><tbody>${body}</tbody>`;
   }
 
+  /** Motivo dell'uscita scelto dall'operaio, scritto accanto al turno. */
+  // Etichette CORTE (azienda con 100 dipendenti: niente frasi lunghe); la spiegazione intera passando sopra con il mouse.
+  function outWhy(s) {
+    const ico = { SERVIZIO: "🧾", PERMESSO: "🏥", PERSONALE: "🚪" }, word = { SERVIZIO: "per lavoro", PERMESSO: "in visita / permesso", PERSONALE: "per motivi personali" };
+    let h = "";
+    if (s.outMotivo && ico[s.outMotivo])
+      h += ` <span class="pill" title="Uscito ${word[s.outMotivo]}${s.out ? " alle " + esc(s.out) : ""}">${ico[s.outMotivo]} fuori ${word[s.outMotivo]}${s.out ? " dalle " + esc(s.out) : ""}</span>`;
+    const r = s.rientro;
+    if (r && ico[r.motivo]) {
+      const fuori = r.minuti ? L.formatMinutes(r.minuti) : "";
+      const tip = `Uscito ${word[r.motivo]} alle ${r.dalle}, rientrato alle ${s.in || "?"}${fuori ? ": fuori " + fuori + (r.motivo === "PERMESSO" ? ", conteggiate come permesso a ore" : ", tolte dalle ore di lavoro") : ""}`;
+      h += ` <span class="pill" title="${esc(tip)}">${ico[r.motivo]} ${r.motivo === "PERMESSO" ? "visita" : "personale"} ${esc(r.dalle)}–${esc(s.in || "?")}${fuori ? " · " + fuori : ""}</span>`;
+    }
+    return h;
+  }
   function placeCell(s) {
     const pill = (g) => !g ? "" : `<span class="pill ${g === "SUL_POSTO" ? "ok" : "bad"}">${esc(L.GEO_TEXT[g] || g)}</span>`;
     const kmPart = (a, z) => (a != null || z != null ? ` <small>🔢 ${a != null ? a : "?"}→${z != null ? z : "?"}</small>` : "");
     const kmTot = s.km != null ? ` · <b>${s.km} km</b>` : "";
-    if (s.route) return `📍 ${s.route.map((x) => `${x.tipo === "mezzo" ? "🚚 " : ""}${esc(x.place || "?")} <small>${esc(x.time)}</small>${kmPart(x.km, x.kmEnd)}`).join(" → ")}${s.out ? ` <small>(esce ${esc(s.out)})</small>` : ""}${kmTot}`;
+    const trips = s.trips ? ` <span class="pill" title="Uscito per lavoro e rientrato: il tempo conta come lavoro">🧾 lavoro ${s.trips.map((t) => `${esc(t.from)}–${esc(t.to)}`).join(", ")}</span>` : "";
+    if (s.route) return `📍 ${s.route.map((x) => `${x.tipo === "mezzo" ? "🚚 " : ""}${esc(x.place || "?")} <small>${esc(x.time)}</small>${kmPart(x.km, x.kmEnd)}`).join(" → ")}${s.out ? ` <small>(esce ${esc(s.out)})</small>` : ""}${kmTot}${trips}`;
     if (!s.place) return state.company.soloQr ? `<span class="pill bad">senza QR del luogo</span>` : "";
     return `${s.placeTipo === "mezzo" ? "🚚" : "📍"} ${esc(s.place)}${kmPart(s.kmIn, s.kmOut)} ${pill(s.geoIn)}${s.geoOut && s.geoOut !== s.geoIn ? " " + pill(s.geoOut) : ""}`;
   }
@@ -5171,7 +5201,7 @@ var qrcode = function() {
 
     table($("tDetail"),
       [{ t: "Data" }, { t: "Dipendente" }, { t: "Entrata" }, { t: "Uscita" }, { t: "Ore", num: 1 }, { t: "Mansione" }, { t: "Luogo" }, { t: "Note" }],
-      shifts.map((s) => ({ cls: s.anomaly ? "anom" : "", cells: [fmtDate(s.date), esc(s.name), esc(s.in), esc(s.out), L.formatMinutes(s.minutes), esc(s.task), placeCell(s),
+      shifts.map((s) => ({ cls: s.anomaly ? "anom" : "", cells: [fmtDate(s.date), esc(s.name), esc(s.in), esc(s.out), L.formatMinutes(s.minutes), esc(s.task), placeCell(s) + outWhy(s),
         s.manual ? `<span class="pill warn">✍️ scritto dal datore${s.motivo ? ": " + esc(s.motivo) : ""}</span> <button class="btn-small" data-delman="${esc(s.manualId)}">Togli</button>`
           : s.anomaly ? (isSeen(shiftKey(s)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(s.anomaly)}</span>`) : `<span class="pill ok">firma valida</span>`] })),
       "Nessun turno in questo mese.");
@@ -6237,7 +6267,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Dati della ditta": la 
       <h3>🗓️ Richieste</h3>
       ${leaves.length || cancelledMine.length ? `<div class="tablewrap"><table><tbody>${leaves.map((l) => `<tr><td><b>${esc(LEAVE_LABEL[l.type] || l.type)}</b></td><td>dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}</td><td>${decisionCell(l)}</td></tr>`).join("")}${cancelledMine.map((l) => `<tr style="color:#94a3b8"><td><s>${esc(LEAVE_LABEL[l.type] || l.type)}</s></td><td><s>dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}</s></td><td>↩️ Annullata dal dipendente</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna richiesta.</p>`}
       <h3>🕐 Ultime timbrature</h3>
-      ${shifts.length ? `<div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Ore</th><th>Luogo</th><th></th></tr></thead><tbody>${shifts.map((x) => `<tr class="${x.anomaly ? "anom" : ""}"><td>${esc(fmtDate(x.date))}</td><td>${esc(x.in || "—")}</td><td>${esc(x.out || "—")}</td><td>${x.minutes != null ? fm(x.minutes) : ""}</td><td>${x.route ? placeCell(x) : esc(x.place || "")}</td><td>${x.manual ? `<span class="pill warn">✍️ scritto da te</span>` : x.anomaly ? (isSeen(shiftKey(x)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(x.anomaly)}</span>`) : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna timbratura ancora.</p>`}
+      ${shifts.length ? `<div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Ore</th><th>Luogo</th><th></th></tr></thead><tbody>${shifts.map((x) => `<tr class="${x.anomaly ? "anom" : ""}"><td>${esc(fmtDate(x.date))}</td><td>${esc(x.in || "—")}</td><td>${esc(x.out || "—")}</td><td>${x.minutes != null ? fm(x.minutes) : ""}</td><td>${x.route ? placeCell(x) : esc(x.place || "")}${outWhy(x)}</td><td>${x.manual ? `<span class="pill warn">✍️ scritto da te</span>` : x.anomaly ? (isSeen(shiftKey(x)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(x.anomaly)}</span>`) : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna timbratura ancora.</p>`}
       ${allShifts > shifts.length ? `<p style="margin:6px 0 0"><button class="btn-small" data-pshowall="${esc(cf)}">📅 Mostra tutto (${Math.min(allShifts, 62)} turni)</button></p>` : ""}
       ${phoneLine(cf)}
       <h3>⚙️ Azioni</h3>
