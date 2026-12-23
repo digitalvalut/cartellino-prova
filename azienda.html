@@ -155,6 +155,14 @@
   #sendBtn.go { background: #15803d; border-color: #15803d; }
   #tStaff tbody tr { cursor: pointer; } #tStaff tbody tr:hover { background: #f5f3ff; }
   #todoBox .todo h3 { margin-top: 6px; }
+  .todo li.tgrp { font-size: 17px; }
+  .todo li.tgrp .n { font-size: 24px; min-width: 34px; display: inline-block; color: var(--warn); }
+  .todomodal { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow: auto; }
+  .todomodal .tbox { background: var(--card, #fff); border-radius: 16px; padding: 14px 18px; width: min(900px, 100%); box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .todomodal .thead { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 6px; font-size: 18px; }
+  .todomodal h4 { margin: 12px 0 2px; font-size: 16px; }
+  .todomodal ul { list-style: none; padding: 0; margin: 0; }
+  .todomodal li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line); }
   #todayList li.more { justify-content: center; background: #f8fafc; }
   .bignums { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 6px 0 14px; }
   .bignum { border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; background: #fff; cursor: pointer; text-align: left; font: inherit; color: var(--ink); }
@@ -3444,7 +3452,7 @@ var qrcode = function() {
           if (!chains.has(r.publicKey)) chains.set(r.publicKey, []);
           chains.get(r.publicKey).push({ seq: p.seq, prev: p.prev, payload: r.payload, when: p.timestamp || p.createdAt, cf: c.cf });
           const clk = p.clock || {};
-          const quando = isIsoDateTime(p.timestamp || p.createdAt) ? `${romeDate(p.timestamp || p.createdAt)} ${romeTime(p.timestamp || p.createdAt)}` : "";
+          const quando = isIsoDateTime(p.timestamp || p.createdAt) ? `${itDate(romeDate(p.timestamp || p.createdAt))} ${romeTime(p.timestamp || p.createdAt)}` : "";
           if (Number.isFinite(clk.offsetSec) && Math.abs(clk.offsetSec) > CLOCK_TOLERANCE_SEC) {
             const min = Math.round(Math.abs(clk.offsetSec) / 60);
             issues.push({ cf: c.cf, id: r.id, text: `Orologio del telefono spostato di ${min} minuti ${clk.offsetSec > 0 ? "indietro" : "avanti"} rispetto all'ora vera (registrazione del ${quando}). Se l'ora della timbratura è giusta, ignoralo: può essere il telefono rimasto in standby con l'app vecchia.` });
@@ -3486,7 +3494,7 @@ var qrcode = function() {
             motivo: p.type === "USCITA" && ["SERVIZIO", "PERMESSO", "PERSONALE"].includes(p.motivo) ? p.motivo : null,
           });
           if (valid && geoProblem(p.geo) && GEO_TEXT[p.geo]) {
-            issues.push({ cf: c.cf, id: r.id, text: `${p.type} del ${romeDate(p.timestamp)} ${romeTime(p.timestamp)}${p.place && p.place.nome ? ` a "${p.place.nome}"` : ""}: ${GEO_TEXT[p.geo]}.` });
+            issues.push({ cf: c.cf, id: r.id, text: `${p.type} del ${itDate(romeDate(p.timestamp))} ${romeTime(p.timestamp)}${p.place && p.place.nome ? ` a "${p.place.nome}"` : ""}: ${GEO_TEXT[p.geo]}.` });
           }
         } else {
           leaves.push({ ...base, type: p.type, startDate: p.startDate, endDate: p.endDate, notes: p.notes || "", createdAt: p.createdAt });
@@ -3640,6 +3648,19 @@ var qrcode = function() {
   }
 
   /**
+   * SPOSTAMENTI BREVI (decisione del proprietario, 23/12/2026): uscita senza motivo da un posto dell'azienda ed entrata in
+   * un ALTRO posto entro `maxMin` minuti (di base 15) = spostamento di lavoro, senza chiedere niente al datore.
+   * Restituisce le scelte di prima con in piu' "SERVIZIO" per questi casi.
+   */
+  const AUTO_TRIP_MIN = 15;
+  function autoServiceOverrides(attendances, overrides, maxMin = AUTO_TRIP_MIN) {
+    const o = { ...(overrides || {}) };
+    // solo tra LUOGHI (sede, cantieri, negozi): mai con i mezzi, che hanno il loro libretto e i loro km
+    for (const c of serviceCandidates(attendances, overrides)) if (c.minutes <= maxMin && c.outTipo !== "mezzo" && c.inTipo !== "mezzo") o[c.key] = "SERVIZIO";
+    return o;
+  }
+
+  /**
    * "ERA PER LAVORO?": uscita SENZA motivo e rientro lo stesso giorno in un ALTRO luogo entro 4 ore.
    * Quasi sempre e' uno spostamento tra cantieri in cui l'operaio non ha toccato "per lavoro":
    * il datore decide con un clic (le ore del viaggio contano solo se dice Si').
@@ -3658,7 +3679,7 @@ var qrcode = function() {
         if (!pa || !pb || pa === pb) continue;
         const min = Math.round((Date.parse(b.timestamp) - Date.parse(a.timestamp)) / 60000);
         if (min < 0 || min > 240) continue;
-        out.push({ key: a.cf + "|" + a.id, cf: a.cf, name: a.name, date: romeDate(a.timestamp), outTime: a.time || romeTime(a.timestamp), outPlace: a.place.nome || "", inTime: b.time || romeTime(b.timestamp), inPlace: b.place.nome || "", minutes: min });
+        out.push({ key: a.cf + "|" + a.id, cf: a.cf, name: a.name, date: romeDate(a.timestamp), outTime: a.time || romeTime(a.timestamp), outPlace: a.place.nome || "", inTime: b.time || romeTime(b.timestamp), inPlace: b.place.nome || "", outTipo: a.place.tipo || "", inTipo: b.place.tipo || "", minutes: min });
       }
     }
     return out.sort((x, y) => (x.date + x.outTime).localeCompare(y.date + y.outTime));
@@ -3701,6 +3722,9 @@ var qrcode = function() {
     }
     return shifts;
   }
+
+  /** "2026-12-23" -> "23/12/2026" (come si scrive in Italia), per le frasi da leggere. */
+  function itDate(d) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || "")); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d || ""); }
 
   function buildShifts(attendances) {
     const byCf = new Map();
@@ -4620,6 +4644,8 @@ var qrcode = function() {
     LEAVE_INFO,
     applyOutReasons,
     serviceCandidates,
+    autoServiceOverrides,
+    AUTO_TRIP_MIN,
     hoursBalance,
     leaveBalance,
     dedupeLeaves,
@@ -4645,7 +4671,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612231134"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612231252"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5190,28 +5216,53 @@ var qrcode = function() {
       return f.left < 0 ? `<br><span class="pill bad">⚠️ Ferie finite</span> <small>se approvi va sotto di ${-f.left} ${-f.left === 1 ? "giorno" : "giorni"}</small>`
         : `<br><small>🏖️ se approvi, gli restano <b>${f.left}</b> ${f.left === 1 ? "giorno" : "giorni"} di ferie</small>`;
     };
+    const G = { phone: [], leave: [], corr: [], svc: [], report: [] }; // per il riepilogo ordinato (tante cose = una riga per tipo)
+    const push = (g, cf, html, short) => { todo.push(html); G[g].push({ cf, html: short || html }); };
     for (const a of phoneAsks()) {
-      todo.push(`<li style="background:#fee2e2;border-radius:8px;padding-left:8px"><span class="pill bad">📱 Telefono nuovo</span> <b>${esc(nameOf(a.cf))}</b> timbra da un altro telefono
+      push("phone", a.cf, `<li style="background:#fee2e2;border-radius:8px;padding-left:8px"><span class="pill bad">📱 Telefono nuovo</span> <b>${esc(nameOf(a.cf))}</b> timbra da un altro telefono
         <small>(${a.n} ${a.n === 1 ? "registrazione" : "registrazioni"} in attesa, non si perdono)</small>
         <span style="flex:1"></span><button class="btn-ok" data-act="phone-ok" data-id="${esc(a.fp)}" data-cf="${esc(a.cf)}" data-first="${esc(a.first)}">✓ È il suo telefono</button>
         <button class="btn-no" data-act="phone-no" data-id="${esc(a.fp)}" data-cf="${esc(a.cf)}">✗ Blocca questo telefono</button></li>`);
     }
     for (const l of pending) {
-      todo.push(`<li${isUrgent(l) ? ' style="background:#fef9c3;border-radius:8px;padding-left:8px"' : ""}>${isUrgent(l) ? '<span class="pill bad">⚡ URGENTE</span> ' : ""}<span class="pill warn">Da decidere</span> <b>${esc(nameOf(l.cf))}</b> — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}${ferieText(l)}${ovText(l)}
+      push("leave", l.cf, `<li${isUrgent(l) ? ' style="background:#fef9c3;border-radius:8px;padding-left:8px"' : ""}>${isUrgent(l) ? '<span class="pill bad">⚡ URGENTE</span> ' : ""}<span class="pill warn">Da decidere</span> <b>${esc(nameOf(l.cf))}</b> — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}${ferieText(l)}${ovText(l)}
         <span style="flex:1"></span><button class="btn-ok" data-act="approve" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✓ Approva</button>
         <button class="btn-no" data-act="reject" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✗ Rifiuta</button></li>`);
     }
     for (const c of d.corrections.filter((x) => x.valid && shown(x.cf) && x.tipo === "USCITA" && !dec[x.id])) {
-      todo.push(`<li><span class="pill warn">Uscita dimenticata</span> <b>${esc(nameOf(c.cf))}</b> dice di essere uscito il ${esc(fmtDate(L.romeDate(c.time)))} alle <b>${esc(L.romeTime(c.time))}</b>
-        <span style="flex:1"></span><button class="btn-ok" data-act="corr-ok" data-id="${esc(c.id)}" data-cf="${esc(c.cf)}">✓ Accetta</button>
-        <button class="btn-no" data-act="corr-no" data-id="${esc(c.id)}" data-cf="${esc(c.cf)}">✗ Rifiuta</button></li>`);
+      const btns = `<span style="flex:1"></span><button class="btn-ok" data-act="corr-ok" data-id="${esc(c.id)}" data-cf="${esc(c.cf)}">✓ Accetta</button>
+        <button class="btn-no" data-act="corr-no" data-id="${esc(c.id)}" data-cf="${esc(c.cf)}">✗ Rifiuta</button>`;
+      push("corr", c.cf, `<li><span class="pill warn">Uscita dimenticata</span> <b>${esc(nameOf(c.cf))}</b> dice di essere uscito il ${esc(fmtDate(L.romeDate(c.time)))} alle <b>${esc(L.romeTime(c.time))}</b>
+        ${btns}</li>`, `<li>${esc(fmtDate(L.romeDate(c.time)))} · uscito alle <b>${esc(L.romeTime(c.time))}</b> ${btns}</li>`);
     }
     for (const c of serviceAsks()) {
-      todo.push(`<li><span class="pill warn">🧾 Era per lavoro?</span> <b>${esc(nameOf(c.cf))}</b> il ${esc(fmtDate(c.date))} è uscito da <b>${esc(c.outPlace)}</b> alle ${esc(c.outTime)} ed è entrato a <b>${esc(c.inPlace)}</b> alle ${esc(c.inTime)} (${c.minutes} min)
-        <span style="flex:1"></span><button class="btn-ok" data-act="svc-yes" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}">✓ Sì, conta il viaggio</button>
-        <button class="btn-no" data-act="svc-no" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}">No</button></li>`);
+      const btns = `<span style="flex:1"></span><button class="btn-ok" data-act="svc-yes" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}">✓ Sì, conta il viaggio</button>
+        <button class="btn-no" data-act="svc-no" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}">No</button>`;
+      push("svc", c.cf, `<li><span class="pill warn">🧾 Era per lavoro?</span> <b>${esc(nameOf(c.cf))}</b> il ${esc(fmtDate(c.date))} è uscito da <b>${esc(c.outPlace)}</b> alle ${esc(c.outTime)} ed è entrato a <b>${esc(c.inPlace)}</b> alle ${esc(c.inTime)} (${c.minutes} min)
+        ${btns}</li>`, `<li>${esc(fmtDate(c.date))} · <b>${esc(c.outPlace)}</b> ${esc(c.outTime)} → <b>${esc(c.inPlace)}</b> ${esc(c.inTime)} <small>(${c.minutes} min)</small> ${btns}</li>`);
     }
-    for (const cf of noReport) todo.push(`<li><span class="pill warn">Report</span> <b>${esc(nameOf(cf))}</b> non ha ancora mandato il report di questo mese.</li>`);
+    for (const cf of noReport) push("report", cf, `<li><span class="pill warn">Report</span> <b>${esc(nameOf(cf))}</b> non ha ancora mandato il report di questo mese.</li>`, `<li>non ha ancora mandato il report di questo mese.</li>`);
+    // TANTE COSE (es. il datore torna dopo mesi): una riga per tipo con il numero; i dettagli in una finestra ordinata
+    const nItems = Object.values(G).reduce((n, x) => n + x.length, 0);
+    const extra = todo.slice(nItems);
+    let compact = null;
+    if (nItems > (window.__cartellinoTodoMax != null ? window.__cartellinoTodoMax : 4)) {
+      const TG = [["phone", "📱", "Telefoni nuovi da autorizzare", ""], ["leave", "🏖️", "Ferie e permessi da decidere", ""],
+        ["corr", "🕐", "Uscite dimenticate", `<button class="btn-ok" data-act="corr-all">✓ Accetta tutte</button>`],
+        ["svc", "🧾", "Era per lavoro?", `<button class="btn-ok" data-act="svc-all">✓ Sì a tutti (conta i viaggi)</button>`],
+        ["report", "📨", "Report non ancora arrivati", ""]];
+      const rows = TG.filter(([g]) => G[g].length).map(([g, ic, label]) =>
+        `<li class="tgrp"><b class="n">${G[g].length}</b> <span>${ic} ${label}</span><span style="flex:1"></span><button class="primary btn-small" data-todoopen="${g}">Apri</button></li>`);
+      let modal = "";
+      const open = TG.find(([g]) => g === state.todoOpen && G[g].length);
+      if (open) {
+        const [g, ic, label, bulk] = open, by = new Map();
+        for (const it of G[g]) { if (!by.has(it.cf)) by.set(it.cf, []); by.get(it.cf).push(it.html); }
+        modal = `<div class="todomodal" id="todoModal"><div class="tbox"><div class="thead"><b>${ic} ${label} (${G[g].length})</b><span style="flex:1"></span>${bulk}<button class="btn-small" data-todoclose="1" aria-label="Chiudi">✕ Chiudi</button></div>`
+          + [...by].sort((a, b) => nameOf(a[0]).localeCompare(nameOf(b[0]))).map(([cf, list]) => `<h4>${esc(nameOf(cf))} <span class="note">(${list.length})</span></h4><ul>${list.join("")}</ul>`).join("") + `</div></div>`;
+      }
+      compact = rows.concat(extra).join("") + modal;
+    } else if (state.todoOpen) state.todoOpen = "";
     if (issues.length) todo.push(`<li><span class="pill bad">${issues.length}</span> ${issues.length === 1 ? "cosa da controllare" : "cose da controllare"} (timbrature lontane, dati modificati, registrazioni mancanti…)
       <span style="flex:1"></span><button class="btn-small" data-goto="checks">Vedi</button></li>`);
     const recentCancel = ymd(new Date(Date.now() - 14 * 86400000));
@@ -5232,7 +5283,7 @@ var qrcode = function() {
       `<li style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0"><b>${esc(nameOf(cf))}</b><span class="note">${ob[cf].map((x) => esc(describe(x))).join(" · ")}</span>
        <span style="flex:1"></span><button class="primary btn-small" data-act="send" data-cf="${esc(cf)}">📤 Invia ${ob[cf].length === 1 ? "la risposta" : `le ${ob[cf].length} risposte`}</button></li>`).join("")}</ul>
        <p class="note" style="margin:6px 0 0">Un solo messaggio per dipendente: lo tocca e il suo telefono si aggiorna.</p></div>` : "";
-    const todoHtml = outHtml + `<div class="todo"><h3>📋 Da fare</h3>${todo.length ? `<ul>${todo.join("")}</ul>` : '<p class="ok" style="margin:0;font-size:17px">✓ Niente da decidere.</p>'}`
+    const todoHtml = outHtml + `<div class="todo"><h3>📋 Da fare</h3>${todo.length ? `<ul>${compact != null ? compact : todo.join("")}</ul>` : '<p class="ok" style="margin:0;font-size:17px">✓ Niente da decidere.</p>'}`
       + (history.length ? `<details class="hist" style="margin-top:10px"><summary class="note" style="cursor:pointer">🕘 Ultime decisioni (${history.length})</summary><ul>${history.join("")}</ul></details>` : "") + `</div>`;
     const nTodo = pending.length + outCfs.length + phoneAsks().length;
     $("badgeOggi").textContent = nTodo;
@@ -5395,6 +5446,8 @@ var qrcode = function() {
   function outOverrides() {
     const o = {};
     for (const [k, v] of Object.entries(decisions())) if (k.startsWith("motivo:") && v && v.esito) o[k.slice(7)] = v.esito;
+    // spostamenti brevi tra due posti dell'azienda (15 minuti o meno): lavoro, senza chiedere
+    if (state.data) try { return L.autoServiceOverrides(L.applyCorrections(state.data.attendances, state.data.corrections, decisions()), o); } catch { /* niente */ }
     return o;
   }
   // ---------------------------------------------------------- CONTROLLO DI FINE MESE (una cosa alla volta, poi al consulente)
@@ -5613,6 +5666,15 @@ var qrcode = function() {
         else await phoneNotify(cf, id, false);
         return;
       }
+      if (act === "svc-all" || act === "corr-all") {
+        const dd = decisions(), at = new Date().toISOString();
+        if (act === "svc-all") for (const c of serviceAsks()) dd["motivo:" + c.key] = { esito: "SERVIZIO", at };
+        else for (const c of state.data.corrections.filter((x) => x.valid && x.tipo === "USCITA" && !dd[x.id] && !(people()[x.cf] && people()[x.cf].nascosto))) dd[c.id] = { esito: "ACCETTATA", at };
+        saveJson(DEC_STORE, dd);
+        state.todoOpen = "";
+        safeRender();
+        return;
+      }
       if (act === "svc-yes" || act === "svc-no") {
         const dd = decisions();
         dd["motivo:" + id] = { esito: act === "svc-yes" ? "SERVIZIO" : "NO", at: new Date().toISOString() };
@@ -5762,7 +5824,7 @@ var qrcode = function() {
     for (const [k, w] of MAINT_DATES) {
       if (!m[k]) continue;
       const days = Math.round((Date.parse(m[k] + "T12:00:00Z") - Date.parse(today + "T12:00:00Z")) / 86400000);
-      if (days < 0) out.push({ k, lvl: "bad", short: `${w} scaduta`, text: `${w} scaduta il ${fmtDate(m[k])}` });
+      if (days < 0) out.push({ k, lvl: "bad", short: `${w} ${k === "bollo" ? "scaduto" : "scaduta"}`, text: `${w} ${k === "bollo" ? "scaduto" : "scaduta"} il ${fmtDate(m[k])}` });
       else if (days <= 30) out.push({ k, lvl: "warn", short: `${w} tra ${days} gg`, text: `${w} entro il ${fmtDate(m[k])} (tra ${days} ${days === 1 ? "giorno" : "giorni"})` });
     }
     return out;
@@ -6735,6 +6797,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     card.classList.remove("hidden");
   }
   window.__cartellinoToday = () => renderToday(); // test automatici
+  window.__cartellinoMonthRefresh = () => safeRender(); // test automatici
   // Ogni minuto "Oggi" si rinfresca da solo (es. "fuori da 2 ore e 15 min"), anche senza la ricezione automatica.
   setInterval(() => {
     if (document.hidden || document.body.dataset.view !== "oggi" || AUTO.timer) return;
@@ -6747,6 +6810,14 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     renderPerson();
   });
   try { $("todoBox").appendChild($("dash")); } catch { /* niente */ } // "Da decidere" subito sotto i numeri
+  // "Apri" (riepilogo corto di Da fare) e "✕ Chiudi" della finestra
+  document.addEventListener("click", (e) => {
+    const o = e.target.closest("[data-todoopen]"), c = e.target.closest("[data-todoclose]");
+    if (!o && !c && !(e.target.classList && e.target.classList.contains("todomodal"))) return;
+    state.todoOpen = o ? o.dataset.todoopen : "";
+    safeRender();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.todoOpen) { state.todoOpen = ""; safeRender(); } });
   /** Quante cose deve decidere il datore (ferie/permessi, uscite dimenticate). */
   function todoCount() {
     const d = state.data;
