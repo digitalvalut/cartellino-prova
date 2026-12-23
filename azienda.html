@@ -491,9 +491,14 @@
     <div id="placesLocked" class="note">Scrivi prima la tua password nel riquadro "I report dei dipendenti".</div>
     <div id="placesBox" class="hidden">
       <div class="row" style="align-items:flex-end;margin-top:6px">
-        <div><label class="field" for="placeName">Nome</label><input type="text" id="placeName" placeholder="Es. Cantiere Via Roma" maxlength="60" style="max-width:240px"></div>
         <div><label class="field" for="placeType">È un…</label>
-          <select id="placeType"><option value="luogo">📍 Posto (ufficio, negozio, cantiere)</option><option value="mezzo">🚚 Mezzo (camion, autobus, furgone)</option></select></div>
+          <select id="placeType"><option value="luogo">📍 Posto (ufficio, negozio, cantiere)</option><option value="mezzo">🚚 Mezzo (furgone, auto, camion…)</option></select></div>
+        <div id="placeNameBox"><label class="field" for="placeName">Nome</label><input type="text" id="placeName" placeholder="Es. Cantiere Via Roma" maxlength="60" style="max-width:240px"></div>
+        <div class="hidden" id="placeTargaBox"><label class="field" for="placeTarga">Targa</label><input type="text" id="placeTarga" placeholder="AB123CD" maxlength="10" style="max-width:120px;text-transform:uppercase"></div>
+        <div class="hidden" id="placeModelloBox"><label class="field" for="placeModello">Modello</label><input type="text" id="placeModello" placeholder="Es. Fiat Ducato" maxlength="30" style="max-width:180px"></div>
+        <div class="hidden" id="placeVeicoloBox"><label class="field" for="placeVeicolo">Tipo</label>
+          <select id="placeVeicolo"><option value="furgone">🚐 Furgone</option><option value="auto">🚗 Auto</option><option value="camion">🚛 Camion</option>
+            <option value="autobus">🚌 Autobus</option><option value="macchina">🚜 Macchina da lavoro</option><option value="moto">🛵 Moto</option></select></div>
         <label class="hidden" id="placeKmBox" style="align-self:center"><input type="checkbox" id="placeKm"> 🔢 Chiedi i km del contachilometri</label>
         <button class="primary" id="placeAdd">➕ Aggiungi</button>
       </div>
@@ -607,6 +612,7 @@
       <button data-tab="summary">Riepilogo</button>
       <button data-tab="detail">Giorno per giorno</button>
       <button data-tab="leaves">Richieste</button>
+      <button data-tab="mezzi" class="hidden" id="tabMezzi">🚚 Mezzi</button>
       <button data-tab="checks" class="hidden">⚠️ Controlli</button>
       <button data-tab="people">Dipendenti</button>
     </div>
@@ -617,6 +623,7 @@
     <div class="panel hidden" data-panel="detail"><div class="tablewrap"><table id="tDetail"></table></div></div>
     <div class="panel hidden" data-panel="leaves"><div class="tablewrap"><table id="tLeaves"></table></div>
       <p class="note">Le note sulla malattia sono dati sanitari: mostrale solo a chi gestisce il personale.</p></div>
+    <div class="panel hidden" data-panel="mezzi"><div id="mezziBox"></div></div>
     <div class="panel hidden" data-panel="checks"><div id="checks"></div></div>
     <div class="panel hidden" data-panel="people"><h3 style="font-size:17px;margin:18px 0 8px">👷 Gestisci i dipendenti</h3><div class="tablewrap"><table id="tPeople"></table></div>
       <p class="note">"Cambia mansione" e "Non lavora più qui" preparano un messaggio firmato da mandare al telefono del dipendente.</p></div>
@@ -3301,6 +3308,7 @@ var qrcode = function() {
     const leaves = [];
     const corrections = [];
     const confirmations = []; // "Confermo le mie ore" del dipendente
+    const vehicleLogs = []; // libretto di bordo: "prendo" / "lascio" il mezzo, con i km
     const caps = new Map(); // cf -> cosa sa fare la sua app (es. "saldoFerie")
     const storico = new Map(); // cf -> cosa mostra oggi il telefono { vede, mostra?, at } (dal report piu' recente)
     const issues = [];
@@ -3355,6 +3363,7 @@ var qrcode = function() {
         ...(Array.isArray(c.leaveRequests) ? c.leaveRequests : []).map((r) => ({ r, kind: "LEAVE" })),
         ...(Array.isArray(c.corrections) ? c.corrections : []).map((r) => ({ r, kind: "CORRECTION" })),
         ...(Array.isArray(c.confirmations) ? c.confirmations : []).map((r) => ({ r, kind: "CONFIRM" })),
+        ...(Array.isArray(c.vehicles) ? c.vehicles : []).map((r) => ({ r, kind: "VEHICLE" })),
       ];
       for (const { r, kind } of all) {
         if (!r || typeof r !== "object" || !isText(r.id) || typeof r.payload !== "string") {
@@ -3376,6 +3385,8 @@ var qrcode = function() {
           if (p.cf !== c.cf) problems.push("Codice Fiscale diverso da quello del report");
           if (p.tenantId !== c.tenantId) problems.push("azienda diversa");
           if (kind === "LEAVE" && p.kind !== "LEAVE_REQUEST") problems.push("tipo di record errato");
+          if (kind === "VEHICLE" && (p.kind !== "VEHICLE" || (p.azione !== "PRENDO" && p.azione !== "LASCIO") || !p.mezzo || !isText(p.mezzo.id) || !isText(p.mezzo.nome)
+            || !isIsoDateTime(p.timestamp) || (p.km != null && !(Number.isInteger(p.km) && p.km >= 0 && p.km < 10000000)))) problems.push("voce del libretto del mezzo non valida");
           if (kind === "CONFIRM" && (p.kind !== "CONFIRM_MONTH" || !/^\d{4}-\d{2}$/.test(String(p.month || "")) || (p.esito !== "OK" && p.esito !== "NON_GIUSTO"))) problems.push("conferma non valida");
           if (kind === "CORRECTION" && (p.kind !== "CORRECTION" || (p.tipo !== "ANNULLA" && p.tipo !== "USCITA") || !isText(p.target) ||
             (p.tipo === "USCITA" && !isIsoDateTime(p.time)))) problems.push("correzione non valida");
@@ -3414,6 +3425,11 @@ var qrcode = function() {
         }
         const recName = p ? [p.lastName, p.firstName].filter(Boolean).join(" ") : "";
         const base = { id: r.id, cf: c.cf, name: recName || reportName || c.cf, valid, problems, devicePrint: fp };
+        if (kind === "VEHICLE") {
+          if (p && isIsoDateTime(p.timestamp)) vehicleLogs.push({ ...base, azione: p.azione, mezzo: { id: String(p.mezzo && p.mezzo.id || ""), nome: String(p.mezzo && p.mezzo.nome || "").slice(0, 60) },
+            km: Number.isInteger(p.km) ? p.km : null, timestamp: p.timestamp, date: romeDate(p.timestamp), time: romeTime(p.timestamp) });
+          continue;
+        }
         if (kind === "CONFIRM") {
           if (p) confirmations.push({ ...base, month: p.month, esito: p.esito, nota: String(p.nota || "").slice(0, 300), createdAt: p.createdAt || "" });
           continue;
@@ -3487,7 +3503,8 @@ var qrcode = function() {
     }
     attendances.sort((x, y) => x.timestamp.localeCompare(y.timestamp));
     leaves.sort((x, y) => x.startDate.localeCompare(y.startDate));
-    return { attendances, leaves, corrections, confirmations, caps, storico, issues, devices, names, lastReport, deviceKeys, deviceCaps };
+    vehicleLogs.sort((x, y) => x.timestamp.localeCompare(y.timestamp));
+    return { attendances, leaves, corrections, confirmations, vehicleLogs, caps, storico, issues, devices, names, lastReport, deviceKeys, deviceCaps };
   }
 
   /**
@@ -3617,6 +3634,44 @@ var qrcode = function() {
     return out.sort((x, y) => (x.date + x.outTime).localeCompare(y.date + y.outTime));
   }
 
+  /**
+   * LIBRETTO DI BORDO -> uso dei mezzi: ogni "prendo" con il suo "lascio" (o il "prendo" seguente) diventa
+   * { cf, mezzo, from, to, kmStart, kmEnd, km, date }. km = arrivo - partenza (null se mancano o non tornano).
+   */
+  function vehicleUses(logs) {
+    const byCf = new Map();
+    for (const l of logs || []) { if (l.valid === false) continue; if (!byCf.has(l.cf)) byCf.set(l.cf, []); byCf.get(l.cf).push(l); }
+    const out = [];
+    for (const [cf, list] of byCf) {
+      list.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+      let open = null;
+      const close = (end) => {
+        const kmEnd = end && end.km != null ? end.km : null;
+        const d = open.km != null && kmEnd != null ? kmEnd - open.km : null;
+        out.push({ cf, name: open.name, mezzo: open.mezzo, date: open.date, from: open.time, fromTs: open.timestamp,
+          to: end ? end.time : null, toTs: end ? end.timestamp : null, kmStart: open.km, kmEnd, km: d != null && d >= 0 && d <= 1500 ? d : null, kmBad: d != null && (d < 0 || d > 1500) });
+        open = null;
+      };
+      for (const l of list) {
+        if (l.azione === "PRENDO") { if (open) close(null); open = l; }
+        else if (open && open.mezzo.id === l.mezzo.id) close(l);
+      }
+      if (open) close(null);
+    }
+    return out;
+  }
+  /** Attacca a ogni turno i mezzi usati dentro il turno (e somma i loro km ai km del turno). */
+  function attachVehicleUses(shifts, uses) {
+    for (const u of uses || []) {
+      const s = shifts.find((x) => x.cf === u.cf && x.inTs && x.inTs <= u.fromTs && (!x.outTs || u.fromTs <= x.outTs));
+      if (!s) continue;
+      (s.mezzi = s.mezzi || []).push(u);
+      if (u.km != null) s.km = (s.km || 0) + u.km;
+      if (u.kmBad && !s.anomaly) s.anomaly = "Km del mezzo da controllare (arrivo più basso della partenza o troppi km)";
+    }
+    return shifts;
+  }
+
   function buildShifts(attendances) {
     const byCf = new Map();
     for (const a of attendances) {
@@ -3674,6 +3729,7 @@ var qrcode = function() {
       date: ref.date,
       in: inRec ? inRec.time : "",
       inTs: inRec ? inRec.timestamp : null,
+      outTs: outRec ? outRec.timestamp : null,
       out: outRec ? outRec.time : "",
       minutes,
       task: (inRec || outRec).task,
@@ -4486,6 +4542,8 @@ var qrcode = function() {
     verifySignature,
     processReports,
     buildShifts,
+    vehicleUses,
+    attachVehicleUses,
     monthlySummary,
     DEFAULT_RULES,
     normalizeRules,
@@ -4526,7 +4584,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612221545"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612230947"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4936,6 +4994,7 @@ var qrcode = function() {
     if (!any) { $("results").classList.add("hidden"); return; }
     state.data = await L.processReports(state.contents);
     L.applyLeaveCancellations(state.data); // richieste annullate dal dipendente: fuori dai conti, restano visibili come "annullate"
+    relabelVehicles(state.data);
     filterAuthorized(state.data);
     state.shifts = buildAllShifts();
     const months = new Set();
@@ -4974,6 +5033,18 @@ var qrcode = function() {
     el.innerHTML = `<thead><tr>${th}</tr></thead><tbody>${body}</tbody>`;
   }
 
+  /** Icona del mezzo dal suo id (🚐 furgone, 🚗 auto…), 🚚 se non si sa. */
+  function vehIcon(id) { const p = loadPlaces().find((x) => x.id === id); return (p && VEICOLI[p.veicolo]) || "🚚"; }
+  /** Mezzi usati nel turno, in breve: "🚐 AB123CD · Fiat Ducato 09:00–11:40 · 60 km" */
+  function vehChips(s) {
+    return (s.mezzi || []).map((u) => ` <span class="pill" title="Libretto del mezzo: preso alle ${esc(u.from)}${u.to ? ", lasciato alle " + esc(u.to) : ", non ancora lasciato"}${u.kmStart != null ? " · km " + u.kmStart + (u.kmEnd != null ? "→" + u.kmEnd : "") : ""}">${vehIcon(u.mezzo.id)} ${esc(u.mezzo.nome)} ${esc(u.from)}–${esc(u.to || "…")}${u.km != null ? " · " + u.km + " km" : ""}</span>`).join("");
+  }
+  /** Il mezzo che il dipendente ha in mano adesso (preso oggi e non ancora lasciato), oppure null. */
+  function vehicleNow(cf) {
+    const today = romeToday();
+    const l = (state.data && state.data.vehicleLogs || []).filter((x) => x.cf === cf && x.valid !== false && x.date === today).pop();
+    return l && l.azione === "PRENDO" ? l : null;
+  }
   /** Motivo dell'uscita scelto dall'operaio, scritto accanto al turno. */
   // Etichette CORTE (azienda con 100 dipendenti: niente frasi lunghe); la spiegazione intera passando sopra con il mouse.
   function outWhy(s) {
@@ -5163,9 +5234,22 @@ var qrcode = function() {
       "Nessun dipendente: carica i report.");
   }
 
+  /** Scheda "🚚 Mezzi" del mese: per ogni targa chi l'ha usato, quando e quanti km (utile per carburante e manutenzione). */
+  function renderVehicles(m) {
+    const uses = L.vehicleUses((state.data && state.data.vehicleLogs) || []).filter((u) => u.date.startsWith(m));
+    $("tabMezzi").classList.toggle("hidden", !uses.length);
+    if (!uses.length) { $("mezziBox").innerHTML = ""; return; }
+    const by = new Map();
+    for (const u of uses) { if (!by.has(u.mezzo.id)) by.set(u.mezzo.id, { nome: u.mezzo.nome, id: u.mezzo.id, km: 0, list: [] }); const g = by.get(u.mezzo.id); g.list.push(u); if (u.km != null) g.km += u.km; }
+    $("mezziBox").innerHTML = [...by.values()].sort((a, b) => a.nome.localeCompare(b.nome)).map((g) =>
+      `<h3 style="font-size:17px;margin:16px 0 6px">${vehIcon(g.id)} ${esc(g.nome)} <span class="pill ok">${g.km} km nel mese</span></h3>
+       <div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Chi</th><th>Preso</th><th>Lasciato</th><th class="num">Km</th></tr></thead><tbody>${g.list.map((u) =>
+        `<tr${u.kmBad ? ' class="anom"' : ""}><td>${esc(fmtDate(u.date))}</td><td>${esc(u.name)}</td><td>${esc(u.from)}${u.kmStart != null ? ` <small>(${u.kmStart})</small>` : ""}</td><td>${u.to ? esc(u.to) + (u.kmEnd != null ? ` <small>(${u.kmEnd})</small>` : "") : "<small>non ancora lasciato</small>"}</td><td class="num">${u.km != null ? u.km : u.kmBad ? "⚠️" : ""}</td></tr>`).join("")}</tbody></table></div>`).join("");
+  }
   function render() {
     state.shifts = buildAllShifts();
     const m = state.month, d = state.data;
+    try { renderVehicles(m); } catch { /* niente */ }
     const shifts = state.shifts.filter((s) => s.date.startsWith(m));
     const summary = L.monthlySummary(state.shifts, countedLeaves(), m, rules(), state.permits);
     const leaves = d.leaves.filter((l) => L.leaveDaysInMonth(l.startDate, l.endDate, m) > 0);
@@ -5201,7 +5285,7 @@ var qrcode = function() {
 
     table($("tDetail"),
       [{ t: "Data" }, { t: "Dipendente" }, { t: "Entrata" }, { t: "Uscita" }, { t: "Ore", num: 1 }, { t: "Mansione" }, { t: "Luogo" }, { t: "Note" }],
-      shifts.map((s) => ({ cls: s.anomaly ? "anom" : "", cells: [fmtDate(s.date), esc(s.name), esc(s.in), esc(s.out), L.formatMinutes(s.minutes), esc(s.task), placeCell(s) + outWhy(s),
+      shifts.map((s) => ({ cls: s.anomaly ? "anom" : "", cells: [fmtDate(s.date), esc(s.name), esc(s.in), esc(s.out), L.formatMinutes(s.minutes), esc(s.task), placeCell(s) + outWhy(s) + vehChips(s),
         s.manual ? `<span class="pill warn">✍️ scritto dal datore${s.motivo ? ": " + esc(s.motivo) : ""}</span> <button class="btn-small" data-delman="${esc(s.manualId)}">Togli</button>`
           : s.anomaly ? (isSeen(shiftKey(s)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(s.anomaly)}</span>`) : `<span class="pill ok">firma valida</span>`] })),
       "Nessun turno in questo mese.");
@@ -5560,6 +5644,27 @@ var qrcode = function() {
   const loadPlaces = () => { try { const v = JSON.parse(localStorage.getItem(PLACES_STORE) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
   const savePlaces = (v) => { try { localStorage.setItem(PLACES_STORE, JSON.stringify(v)); } catch { /* il browser non salva */ } scheduleVault(); };
 
+  // ---------------------------------------------------------- MEZZI: targa + modello (mai nomi scritti a caso)
+  const VEICOLI = { furgone: "🚐", auto: "🚗", camion: "🚛", autobus: "🚌", macchina: "🚜", moto: "🛵" };
+  /** Controlla targa e modello e compone il nome del mezzo: "AB123CD · Fiat Ducato". */
+  function vehicleFrom(targaIn, modelloIn, veicoloIn) {
+    const targa = String(targaIn || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const modello = String(modelloIn || "").replace(/\s+/g, " ").trim();
+    const veicolo = VEICOLI[veicoloIn] ? veicoloIn : "furgone";
+    if (!/^[A-Z0-9]{5,8}$/.test(targa) || !/[A-Z]/.test(targa) || !/\d/.test(targa)) return { error: "Scrivi la targa del mezzo (es. AB123CD)." };
+    if (modello.length < 2) return { error: "Scrivi il modello del mezzo (es. Fiat Ducato)." };
+    return { targa, modello, veicolo, nome: `${targa} · ${modello}`, strana: !/^[A-Z]{2}\d{3}[A-Z]{2}$/.test(targa) };
+  }
+  /** Come si mostra un mezzo: icona + targa + modello (o il vecchio nome, se non è ancora stato completato). */
+  function vehicleLabel(p) { return p.targa ? `${VEICOLI[p.veicolo] || "🚚"} <b>${esc(p.targa)}</b> · ${esc(p.modello || "")}` : `🚚 <b>${esc(p.nome)}</b>`; }
+  /** Le timbrature dei mezzi completati mostrano sempre "targa · modello", anche se il cartello appeso è quello vecchio. */
+  function relabelVehicles(d) {
+    const byId = new Map(loadPlaces().filter((p) => p.tipo === "mezzo" && p.targa).map((p) => [p.id, p]));
+    if (!byId.size) return;
+    for (const a of d.attendances) if (a.place && byId.has(a.place.id)) a.place = { ...a.place, nome: byId.get(a.place.id).nome };
+    for (const v of d.vehicleLogs || []) if (v.mezzo && byId.has(v.mezzo.id)) v.mezzo = { ...v.mezzo, nome: byId.get(v.mezzo.id).nome };
+  }
+
   function renderPlaces() {
     const c = state.company;
     if (!c) return;
@@ -5575,7 +5680,7 @@ var qrcode = function() {
     const list = loadPlaces();
     table($("tPlaces"),
       [{ t: "Luogo" }, { t: "Coordinate" }, { t: "Raggio", num: 1 }, { t: "Controllo" }, { t: "" }],
-      list.map((p) => ({ cells: [`${p.tipo === "mezzo" ? "🚚" : "📍"} <b>${esc(p.nome)}</b>`, p.tipo === "mezzo" ? "mezzo in movimento" : p.lat == null ? "senza posizione (solo QR)" : `${p.lat}, ${p.lng}`, p.tipo === "mezzo" || p.lat == null ? "—" : `${p.r} m`,
+      list.map((p) => ({ cells: [p.tipo === "mezzo" ? vehicleLabel(p) + (p.targa ? "" : ` <button class="btn-small" data-place="fix" data-pid="${esc(p.id)}">✏️ Aggiungi targa e modello</button>`) : `📍 <b>${esc(p.nome)}</b>`, p.tipo === "mezzo" ? "mezzo in movimento" : p.lat == null ? "senza posizione (solo QR)" : `${p.lat}, ${p.lng}`, p.tipo === "mezzo" || p.lat == null ? "—" : `${p.r} m`,
         p.tipo === "mezzo" ? `<button class="btn-small" data-place="km" data-pid="${esc(p.id)}">${p.km ? "🔢 chiede i km" : "senza km"}</button>`
           : p.lat == null ? `<span class="note">QR libero</span>`
           : !state.company.gps ? `<span class="note">QR libero (GPS spento)</span>`
@@ -5605,11 +5710,20 @@ var qrcode = function() {
     $("placeCoords").disabled = $("placeRadius").disabled = mezzo;
     $("placeName").placeholder = mezzo ? "Es. Camion AB123CD" : "Es. Cantiere Via Roma";
     $("placeKmBox").classList.toggle("hidden", !mezzo);
+    for (const id of ["placeTargaBox", "placeModelloBox", "placeVeicoloBox"]) $(id).classList.toggle("hidden", !mezzo);
+    $("placeNameBox").classList.toggle("hidden", mezzo);
     $("placeMore").classList.toggle("hidden", mezzo); // un mezzo non ha una posizione fissa
   };
   $("placeAdd").onclick = () => {
-    const nome = $("placeName").value.replace(/\s+/g, " ").trim();
     const mezzo = $("placeType").value === "mezzo";
+    let veh = null;
+    if (mezzo) {
+      veh = vehicleFrom($("placeTarga").value, $("placeModello").value, $("placeVeicolo").value);
+      if (veh.error) { $("placeError").textContent = veh.error; return; }
+      if (veh.strana && !confirm(`La targa ${veh.targa} non sembra una targa italiana di auto o furgone (es. AB123CD). È giusta così?`)) return;
+      if (loadPlaces().some((p) => p.tipo === "mezzo" && p.targa === veh.targa)) { $("placeError").textContent = `C'è già un mezzo con la targa ${veh.targa}.`; return; }
+    }
+    const nome = mezzo ? veh.nome : $("placeName").value.replace(/\s+/g, " ").trim();
     const coords = mezzo ? { lat: 0, lng: 0 } : L.parseCoordinates($("placeCoords").value);
     const err = (x) => { $("placeError").textContent = x; };
     if (nome.length < 2) return err("Scrivi il nome del luogo.");
@@ -5621,11 +5735,11 @@ var qrcode = function() {
     err("");
     const b = new Uint8Array(8);
     crypto.getRandomValues(b);
-    list.push(mezzo ? { id: L.bytesToHex(b), nome, tipo: "mezzo", lat: 0, lng: 0, r: 0, km: $("placeKm").checked }
+    list.push(mezzo ? { id: L.bytesToHex(b), nome, tipo: "mezzo", targa: veh.targa, modello: veh.modello, veicolo: veh.veicolo, lat: 0, lng: 0, r: 0, km: $("placeKm").checked }
       : noCoords ? { id: L.bytesToHex(b), nome, tipo: "luogo", lat: null, lng: null, r: 0 }
       : { id: L.bytesToHex(b), nome, tipo: "luogo", lat: coords.lat, lng: coords.lng, r: Number($("placeRadius").value) });
     savePlaces(list);
-    $("placeName").value = $("placeCoords").value = ""; $("placeCoordsOk").textContent = "";
+    $("placeName").value = $("placeCoords").value = $("placeTarga").value = $("placeModello").value = ""; $("placeCoordsOk").textContent = "";
     ensureSede().then(renderSheet);
   };
 
@@ -5764,6 +5878,15 @@ var qrcode = function() {
         await ensureSede();
         renderSheet();
         $("placeError").innerHTML = `<span class="warn">Cartello "${esc(p.nome)}": ${placeGps(p) ? "QR + controllo posizione" : "QR libero"}. <b>Ristampalo</b> e sostituisci quello appeso.</span>`;
+      } else if (b.dataset.place === "fix") {
+        const veh = vehicleFrom(prompt(`Targa di "${p.nome}" (es. AB123CD):`, "") || "", prompt(`Modello di "${p.nome}" (es. Fiat Ducato):`, "") || "", "furgone");
+        if (veh.error) { $("placeError").textContent = veh.error; return; }
+        if (list.some((x) => x.id !== p.id && x.tipo === "mezzo" && x.targa === veh.targa)) { $("placeError").textContent = `C'è già un mezzo con la targa ${veh.targa}.`; return; }
+        Object.assign(p, { targa: veh.targa, modello: veh.modello, veicolo: veh.veicolo, nome: veh.nome, link: null });
+        savePlaces(list);
+        renderPlaces();
+        if (state.data) await recompute();
+        $("placeError").innerHTML = `<span class="ok">Fatto: ${vehicleLabel(p)}. Il cartello già appeso funziona ancora; ristampalo quando vuoi per vedere la targa.</span>`;
       } else if (b.dataset.place === "km") {
         p.km = !p.km;
         savePlaces(list);
@@ -6267,7 +6390,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Dati della ditta": la 
       <h3>🗓️ Richieste</h3>
       ${leaves.length || cancelledMine.length ? `<div class="tablewrap"><table><tbody>${leaves.map((l) => `<tr><td><b>${esc(LEAVE_LABEL[l.type] || l.type)}</b></td><td>dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}</td><td>${decisionCell(l)}</td></tr>`).join("")}${cancelledMine.map((l) => `<tr style="color:#94a3b8"><td><s>${esc(LEAVE_LABEL[l.type] || l.type)}</s></td><td><s>dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}</s></td><td>↩️ Annullata dal dipendente</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna richiesta.</p>`}
       <h3>🕐 Ultime timbrature</h3>
-      ${shifts.length ? `<div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Ore</th><th>Luogo</th><th></th></tr></thead><tbody>${shifts.map((x) => `<tr class="${x.anomaly ? "anom" : ""}"><td>${esc(fmtDate(x.date))}</td><td>${esc(x.in || "—")}</td><td>${esc(x.out || "—")}</td><td>${x.minutes != null ? fm(x.minutes) : ""}</td><td>${x.route ? placeCell(x) : esc(x.place || "")}${outWhy(x)}</td><td>${x.manual ? `<span class="pill warn">✍️ scritto da te</span>` : x.anomaly ? (isSeen(shiftKey(x)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(x.anomaly)}</span>`) : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna timbratura ancora.</p>`}
+      ${shifts.length ? `<div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Ore</th><th>Luogo</th><th></th></tr></thead><tbody>${shifts.map((x) => `<tr class="${x.anomaly ? "anom" : ""}"><td>${esc(fmtDate(x.date))}</td><td>${esc(x.in || "—")}</td><td>${esc(x.out || "—")}</td><td>${x.minutes != null ? fm(x.minutes) : ""}</td><td>${x.route ? placeCell(x) : esc(x.place || "")}${outWhy(x)}${vehChips(x)}</td><td>${x.manual ? `<span class="pill warn">✍️ scritto da te</span>` : x.anomaly ? (isSeen(shiftKey(x)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(x.anomaly)}</span>`) : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna timbratura ancora.</p>`}
       ${allShifts > shifts.length ? `<p style="margin:6px 0 0"><button class="btn-small" data-pshowall="${esc(cf)}">📅 Mostra tutto (${Math.min(allShifts, 62)} turni)</button></p>` : ""}
       ${phoneLine(cf)}
       <h3>⚙️ Azioni</h3>
@@ -6347,7 +6470,9 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
       const last = punches[punches.length - 1];
       const first = punches.find((p) => p.type === "ENTRATA") || punches[0];
       const where = whereHtml(last);
-      if (last.type === "ENTRATA") return { icon: "🟢", text: `al lavoro dalle <b>${esc(first.time)}</b>${where}`, cls: "in", order: 0, kind: "in" };
+      const veh = vehicleNow(cf);
+      const vehTxt = veh ? ` · ${vehIcon(veh.mezzo.id)} <b>${esc(veh.mezzo.nome)}</b> dalle ${esc(veh.time)}` : "";
+      if (last.type === "ENTRATA") return { icon: "🟢", text: `al lavoro dalle <b>${esc(first.time)}</b>${where}${vehTxt}`, cls: "in", order: 0, kind: "in" };
       // fuori per un momento (scelto dall'operaio quando ha timbrato l'uscita)
       if (last.motivo === "SERVIZIO") return { icon: "🧾", text: `fuori <b>per servizio</b> dalle <b>${esc(last.time)}</b>${sinceText(last.timestamp)}${where}`, cls: "in", order: 1, kind: "in" };
       if (last.motivo === "PERMESSO") return { icon: "🏥", text: `in <b>permesso / visita</b> dalle <b>${esc(last.time)}</b>${sinceText(last.timestamp)}`, cls: "away", order: 3, kind: "away" };
@@ -6987,7 +7112,7 @@ Digital Valut non ne ha una copia.</p>
     const all = loadJson(PHONE_STORE);
     let changed = false;
     if (!all._dal) { all._dal = new Date().toISOString(); changed = true; } // da quando c'e' questa regola
-    const lists = ["attendances", "leaves", "corrections", "confirmations"];
+    const lists = ["attendances", "leaves", "corrections", "confirmations", "vehicleLogs"];
     const seen = new Map(); // cf -> Map(impronta -> { first, last })
     for (const k of lists) for (const r of d[k] || []) {
       const fp = r.devicePrint, time = recTime(r);
@@ -7212,7 +7337,7 @@ Digital Valut non ne ha una copia.</p>
   function buildAllShifts() {
     const out = L.applyOutReasons(L.applyCorrections(state.data.attendances, state.data.corrections, decisions()), outOverrides());
     state.permits = out.permits; // permessi a ore (uscita "permesso / visita" e rientro lo stesso giorno)
-    const shifts = L.buildShifts(out.attendances);
+    const shifts = L.attachVehicleUses(L.buildShifts(out.attendances), L.vehicleUses(state.data.vehicleLogs || []));
     const pe = people();
     for (const m of manuals()) {
       const v = pe[m.cf] || {};
