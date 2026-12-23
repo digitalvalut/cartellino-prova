@@ -297,8 +297,25 @@
 
   <!-- PRIMA VOLTA -->
   <section class="card hidden" id="setup">
-    <h2>Benvenuto! Prepariamo la tua azienda</h2>
-    <p class="muted">Si fa una volta sola. Se l'hai già fatto su un altro computer, scrivi gli stessi dati e la stessa password.</p>
+    <div id="backBox" style="border:3px solid var(--ok);border-radius:16px;padding:14px 16px;margin-bottom:18px">
+      <h2 style="margin:0 0 4px">🔑 Hai già Cartellino? Rientra</h2>
+      <p class="muted" style="margin:0 0 8px">Su qualsiasi computer: codice cliente e password, e ritrovi <b>tutto</b>.</p>
+      <label class="field" for="backCode">Codice cliente</label>
+      <input type="text" id="backCode" placeholder="Es. ROSSI2026" maxlength="20" style="text-transform:uppercase">
+      <label class="field" for="backPwd" id="backPwdLabel">La tua password</label>
+      <input type="password" id="backPwd" autocomplete="current-password">
+      <div id="backSosBox" class="hidden">
+        <label class="field" for="backSos">Codice del foglio di emergenza</label>
+        <input id="backSos" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="text-transform:uppercase" autocomplete="off">
+        <label class="field" for="backNew2">Riscrivi la nuova password</label>
+        <input type="password" id="backNew2" autocomplete="new-password">
+      </div>
+      <p id="backError" class="bad" style="min-height:1.2em;margin:6px 0"></p>
+      <button class="primary" id="backBtn">🔑 Rientra</button>
+      <button type="button" class="btn-small" id="backLost" style="margin-left:8px">🆘 Ho perso la password (ho il foglio di emergenza)</button>
+    </div>
+    <h2>✨ È la prima volta? Prepariamo la tua azienda</h2>
+    <p class="muted">Si fa una volta sola.</p>
     <div class="step"><b>1</b> La tua ditta</div>
     <label class="field" for="setupName">Nome dell'azienda</label>
     <input type="text" id="setupName" placeholder="Es. Rossi Costruzioni S.r.l." maxlength="80">
@@ -412,6 +429,7 @@
   <section class="card hidden noprint" id="todayCard">
     <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span id="todayTitle">Oggi</span></h2>
     <div class="bignums" id="todayCount"></div>
+    <div id="todayMezzi"></div>
     <div id="todoBox"></div>
     <h3 id="peopleTitle" style="margin:16px 0 0;font-size:17px">👷 Le persone</h3>
     <ul id="todayList"></ul>
@@ -519,6 +537,18 @@
       <p class="note" id="placeMezzoNote">🚚 Hai mezzi? Crea anche il <b>Deposito</b>: l'autista timbra lì a inizio e fine giornata.</p>
       <p id="placeError" class="bad" style="min-height:1.2em"></p>
       <div class="tablewrap"><table id="tPlaces"></table></div>
+      <div id="maintBox" class="hidden" style="border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0">
+        <h3 style="font-size:16px;margin:0 0 4px">🔧 Scadenze di <span id="maintName"></span></h3>
+        <p class="note" style="margin:0 0 8px">Facoltativo: scrivi solo quello che vuoi ricordare. Lascia vuoto = nessun avviso.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
+          <label class="note">Prossimo tagliando a km<input id="maintKm" inputmode="numeric" placeholder="es. 60000"></label>
+          <label class="note">Revisione entro il<input id="maintRev" type="date"></label>
+          <label class="note">Assicurazione entro il<input id="maintAss" type="date"></label>
+          <label class="note">Bollo entro il<input id="maintBollo" type="date"></label>
+        </div>
+        <p class="note" id="maintNow" style="margin:6px 0"></p>
+        <button class="primary btn-small" id="maintSave">💾 Salva</button> <button class="btn-small" id="maintClose">Chiudi</button>
+      </div>
       <h3 style="font-size:16px;margin:16px 0 4px">Regole dei cartelli</h3>
       <label class="note" style="display:block;margin:6px 0"><input type="checkbox" id="optInvitati">
         <b>Solo dipendenti invitati</b> (consigliato): nessuno può registrarsi da solo.</label>
@@ -4118,6 +4148,33 @@ var qrcode = function() {
     return { box, body: { pub: companyKey.publicKeyHex.toLowerCase(), ts, sig: bytesToHex(sig), ...extra } };
   }
 
+  // ------------------------------------------------------ CASSAFORTE ONLINE (copia cifrata dei dati del datore)
+  /** "Porta" del codice cliente: da qui un computer nuovo ritrova la cassaforte (solo intestazioni, niente dati leggibili). */
+  async function safeDoor(companyCode) {
+    return bytesToHex(new Uint8Array(await subtle.digest("SHA-256", enc.encode("cartellino-porta|" + String(companyCode).toUpperCase().trim())))).slice(0, 32);
+  }
+  /** Richiesta firmata per salvare nella cassaforte: kind "dati" (file dei dati cifrato) o "report". */
+  async function safeSaveRequest(companyKey, companyCode, kind, data) {
+    const porta = await safeDoor(companyCode);
+    const digest = bytesToHex(new Uint8Array(await subtle.digest("SHA-256", enc.encode(data))));
+    return cassettaSigned(companyKey, "salva", `${kind}|${porta}|${digest}`, { kind, porta, data });
+  }
+  /** Richiesta firmata per leggere dalla cassaforte: what "dati" | "elenco" | "report" (ids = impronte dei report). */
+  async function safeOpenRequest(companyKey, what, ids = []) {
+    return cassettaSigned(companyKey, "apri", `${what}|${ids.join(",")}`, { what, ids });
+  }
+  /**
+   * Dalla "porta" (intestazione in chiaro del file dei dati) alla chiave dell'azienda, con:
+   * la password iniziale, la password nuova (dopo un recupero) oppure il codice del foglio di emergenza.
+   */
+  async function keyFromDoor(azienda, companyCode, secret) {
+    if (!azienda || !/^04[0-9a-f]{128}$/.test(String(azienda.publicKeyHex))) throw new Error("Dati non validi.");
+    try { const k = await deriveCompanyKey(companyCode, secret); if (k.publicKeyHex === azienda.publicKeyHex) return { key: k, via: "password" }; } catch { /* non e' la password iniziale */ }
+    if (azienda.avvolta) { try { return { key: await unwrapCompanyKey(azienda.avvolta, secret), via: "password" }; } catch { /* no */ } }
+    if (azienda.recupero && normRecovery(secret).length >= 25) { try { return { key: await unwrapCompanyKey(azienda.recupero, secret), via: "recupero" }; } catch { /* no */ } }
+    throw new Error("Password sbagliata (o codice del foglio di emergenza sbagliato).");
+  }
+
   /** Firma un oggetto qualsiasi: restituisce { m, f } da mettere nel link o nel QR. */
   async function signCompanyData(companyKey, data) {
     const m = bytesToB64url(enc.encode(JSON.stringify(data)));
@@ -4511,6 +4568,10 @@ var qrcode = function() {
     signCompanyData,
     cassettaBox,
     cassettaSigned,
+    safeDoor,
+    safeSaveRequest,
+    safeOpenRequest,
+    keyFromDoor,
     deviceBox,
     sealForDevice,
     GEO_TEXT,
@@ -4584,7 +4645,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612230947"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612231106"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4729,6 +4790,13 @@ var qrcode = function() {
     $("setupBtn").disabled = true;
     $("setupBtn").textContent = "Preparo…";
     try {
+      // l'azienda c'e' gia' online (computer nuovo o browser cancellato): si ritrova tutto, MAI si riparte da vuoto
+      if (!PENDING.folder) {
+        let online = false;
+        try { online = !!(await safeRestore(code, pwd, pwd)); }
+        catch (e3) { if (e3.message === "WRONG") return err("Questo codice cliente ha già i suoi dati, ma la password è diversa. Usa la password di sempre nel riquadro \"Rientra\" qui sopra (o il foglio di emergenza)."); }
+        if (online) return;
+      }
       const key = await L.deriveCompanyKey(code, pwd);
       if (PENDING.folder) {
         // ripristino da un altro computer: stessa azienda, stessa password
@@ -4818,6 +4886,7 @@ var qrcode = function() {
     renderStaff();
     initFolder();
     autoStart();
+    void safeStart();
   }
   $("unlockBtn").onclick = unlock;
   $("unlockPwd").addEventListener("keydown", (e) => { if (e.key === "Enter") unlock(); });
@@ -4844,6 +4913,7 @@ var qrcode = function() {
   }
   async function archivePut(name, text, extra) {
     saveReportToFolder(name, text, !!(extra && extra.auto));
+    if (SAFE.pulled && name !== "report-ritrovato.cartellino.json") void safeReport(text);
     try {
       const h = L.bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))));
       const db = await archDb();
@@ -5665,6 +5735,99 @@ var qrcode = function() {
     for (const v of d.vehicleLogs || []) if (v.mezzo && byId.has(v.mezzo.id)) v.mezzo = { ...v.mezzo, nome: byId.get(v.mezzo.id).nome };
   }
 
+  // ---------------------------------------------------------- SCADENZE DEI MEZZI (facoltative)
+  const MAINT_DATES = [["revisione", "revisione"], ["assicurazione", "assicurazione"], ["bollo", "bollo"]];
+  function hasMaint(p) { const m = p.manut || {}; return !!(m.tagliandoKm || m.revisione || m.assicurazione || m.bollo); }
+  /** Ultimi km conosciuti del mezzo (dalle timbrature sul mezzo e dal libretto), oppure null. */
+  function vehicleKmNow(id) {
+    const d = state.data; if (!d) return null;
+    let km = null;
+    for (const a of d.attendances || []) if (a.valid && a.place && a.place.id === id && Number.isInteger(a.km)) km = Math.max(km || 0, a.km);
+    for (const v of d.vehicleLogs || []) if (v.valid !== false && v.mezzo && v.mezzo.id === id && Number.isInteger(v.km)) km = Math.max(km || 0, v.km);
+    return km;
+  }
+  /** Avvisi del mezzo: tagliando entro 1.000 km, date entro 30 giorni (giallo) o superati (rosso). Niente scritto = niente avvisi. */
+  function maintAlerts(p) {
+    const m = p.manut || {}, out = [];
+    if (p.tipo !== "mezzo") return out;
+    if (m.tagliandoKm) {
+      const km = vehicleKmNow(p.id);
+      if (km != null) {
+        const diff = m.tagliandoKm - km;
+        if (diff < 0) out.push({ k: "tagliando", lvl: "bad", short: "tagliando da fare", text: `tagliando da fare (superato di ${(-diff).toLocaleString("it-IT")} km)` });
+        else if (diff <= 1000) out.push({ k: "tagliando", lvl: "warn", short: `tagliando tra ${diff.toLocaleString("it-IT")} km`, text: `tagliando tra ${diff.toLocaleString("it-IT")} km` });
+      }
+    }
+    const today = romeToday();
+    for (const [k, w] of MAINT_DATES) {
+      if (!m[k]) continue;
+      const days = Math.round((Date.parse(m[k] + "T12:00:00Z") - Date.parse(today + "T12:00:00Z")) / 86400000);
+      if (days < 0) out.push({ k, lvl: "bad", short: `${w} scaduta`, text: `${w} scaduta il ${fmtDate(m[k])}` });
+      else if (days <= 30) out.push({ k, lvl: "warn", short: `${w} tra ${days} gg`, text: `${w} entro il ${fmtDate(m[k])} (tra ${days} ${days === 1 ? "giorno" : "giorni"})` });
+    }
+    return out;
+  }
+  function openMaint(p) {
+    const m = p.manut || {};
+    state.maintId = p.id;
+    $("maintName").innerHTML = vehicleLabel(p);
+    $("maintKm").value = m.tagliandoKm ? String(m.tagliandoKm) : "";
+    $("maintRev").value = m.revisione || ""; $("maintAss").value = m.assicurazione || ""; $("maintBollo").value = m.bollo || "";
+    const km = vehicleKmNow(p.id);
+    $("maintNow").innerHTML = km != null ? `Ultimi km conosciuti: <b>${km.toLocaleString("it-IT")}</b>` : (p.km ? "Km non ancora arrivati dagli operai." : "Per l'avviso del tagliando accendi \"chiede i km\" su questo mezzo.");
+    $("maintBox").classList.remove("hidden");
+    $("maintBox").scrollIntoView({ block: "nearest" });
+  }
+  $("maintClose").onclick = () => { $("maintBox").classList.add("hidden"); state.maintId = null; };
+  $("maintSave").onclick = () => {
+    const list = loadPlaces(), p = list.find((x) => x.id === state.maintId);
+    if (!p) return;
+    const kmTxt = $("maintKm").value.replace(/[.\s]/g, "");
+    if (kmTxt && !/^\d{1,7}$/.test(kmTxt)) { $("placeError").textContent = "Km del tagliando: scrivi solo numeri (es. 60000)."; return; }
+    const ok = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+    p.manut = { tagliandoKm: kmTxt ? Number(kmTxt) : null, revisione: ok($("maintRev").value), assicurazione: ok($("maintAss").value), bollo: ok($("maintBollo").value) };
+    if (!hasMaint(p)) delete p.manut;
+    savePlaces(list);
+    $("maintBox").classList.add("hidden"); state.maintId = null;
+    renderPlaces();
+    try { renderToday(); } catch { /* niente */ }
+    $("placeError").innerHTML = `<span class="ok">Scadenze salvate per ${vehicleLabel(p)}.</span>`;
+  };
+  /** In Oggi: una riga per ogni scadenza vicina o superata, con "✅ Fatto". */
+  function renderTodayMezzi() {
+    const box = $("todayMezzi"); if (!box) return;
+    const rows = [];
+    for (const p of loadPlaces()) for (const a of maintAlerts(p))
+      rows.push(`<p class="${a.lvl}" style="margin:6px 0">🔧 ${vehicleLabel(p)}: ${esc(a.text)} <button class="btn-small" data-maintdone="${esc(p.id)}" data-mk="${a.k}">✅ Fatto</button></p>`);
+    box.innerHTML = rows.join("");
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-maintdone]");
+    if (!b) return;
+    const list = loadPlaces(), p = list.find((x) => x.id === b.dataset.maintdone);
+    if (!p || !p.manut) return;
+    const k = b.dataset.mk;
+    if (k === "tagliando") {
+      const km = vehicleKmNow(p.id) || 0;
+      const v = prompt(`Tagliando fatto. A quanti km il PROSSIMO? (vuoto = nessun avviso)`, String(Math.ceil((km + 30000) / 1000) * 1000));
+      if (v === null) return;
+      const n = v.replace(/[.\s]/g, "");
+      p.manut.tagliandoKm = /^\d{1,7}$/.test(n) ? Number(n) : null;
+    } else {
+      const old = p.manut[k] || romeToday();
+      // revisione: auto, furgoni e moto ogni 2 anni; camion, autobus e macchine da lavoro ogni anno (il datore puo' cambiarla)
+      const anni = k === "revisione" && !["camion", "autobus", "macchina"].includes(p.veicolo) ? 2 : 1;
+      const next = `${Number(old.slice(0, 4)) + anni}${old.slice(4)}`;
+      const v = prompt(`Fatto. Prossima scadenza (anno-mese-giorno)? Vuoto = nessun avviso`, next);
+      if (v === null) return;
+      p.manut[k] = /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? v.trim() : null;
+    }
+    if (!hasMaint(p)) delete p.manut;
+    savePlaces(list);
+    renderTodayMezzi();
+    try { renderPlaces(); } catch { /* niente */ }
+  });
+
   function renderPlaces() {
     const c = state.company;
     if (!c) return;
@@ -5681,7 +5844,7 @@ var qrcode = function() {
     table($("tPlaces"),
       [{ t: "Luogo" }, { t: "Coordinate" }, { t: "Raggio", num: 1 }, { t: "Controllo" }, { t: "" }],
       list.map((p) => ({ cells: [p.tipo === "mezzo" ? vehicleLabel(p) + (p.targa ? "" : ` <button class="btn-small" data-place="fix" data-pid="${esc(p.id)}">✏️ Aggiungi targa e modello</button>`) : `📍 <b>${esc(p.nome)}</b>`, p.tipo === "mezzo" ? "mezzo in movimento" : p.lat == null ? "senza posizione (solo QR)" : `${p.lat}, ${p.lng}`, p.tipo === "mezzo" || p.lat == null ? "—" : `${p.r} m`,
-        p.tipo === "mezzo" ? `<button class="btn-small" data-place="km" data-pid="${esc(p.id)}">${p.km ? "🔢 chiede i km" : "senza km"}</button>`
+        p.tipo === "mezzo" ? `<button class="btn-small" data-place="km" data-pid="${esc(p.id)}">${p.km ? "🔢 chiede i km" : "senza km"}</button> <button class="btn-small" data-place="maint" data-pid="${esc(p.id)}">🔧 Scadenze${hasMaint(p) ? "" : " (facoltativo)"}</button>${maintAlerts(p).map((x) => ` <span class="pill ${x.lvl}">${esc(x.short)}</span>`).join("")}`
           : p.lat == null ? `<span class="note">QR libero</span>`
           : !state.company.gps ? `<span class="note">QR libero (GPS spento)</span>`
           : `<button class="btn-small" data-place="gps" data-pid="${esc(p.id)}">${placeGps(p) ? "📍 QR + GPS" : "QR libero"}</button>`,
@@ -5887,6 +6050,8 @@ var qrcode = function() {
         renderPlaces();
         if (state.data) await recompute();
         $("placeError").innerHTML = `<span class="ok">Fatto: ${vehicleLabel(p)}. Il cartello già appeso funziona ancora; ristampalo quando vuoi per vedere la targa.</span>`;
+      } else if (b.dataset.place === "maint") {
+        openMaint(p);
       } else if (b.dataset.place === "km") {
         p.km = !p.km;
         savePlaces(list);
@@ -6510,6 +6675,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
   function renderToday() {
     const card = $("todayCard");
     if (!card || !state.company || !state.key) { if (card) card.classList.add("hidden"); return; }
+    try { renderTodayMezzi(); } catch { /* niente */ }
     const today = romeToday();
     const pe = people();
     const d = state.data;
@@ -6850,8 +7016,8 @@ li{margin:6px 0;font-size:16px}.warn{background:#fef3c7;border-radius:10px;paddi
 <h1>🆘 Cartellino – Foglio di emergenza</h1>
 <p><b>${esc(state.company.name)}</b> · codice cliente <b>${esc(state.company.code)}</b> · creato il ${esc(new Date().toLocaleDateString("it-IT"))}</p>
 <div class="code">${esc(code)}</div>
-<ol><li>Apri Cartellino – Area Azienda.</li><li>Sotto la password tocca <b>"Ho perso la password"</b> (su un computer nuovo: prima "Apri la cartella dei dati").</li>
-<li>Scrivi il codice qui sopra e una <b>nuova password</b>: ritrovi tutto, i cartelli e i telefoni restano buoni.</li></ol>
+<ol><li>Apri Cartellino – Area Azienda, su <b>qualsiasi computer</b>.</li><li>Tocca <b>"🆘 Ho perso la password"</b> (sotto la password, oppure nel riquadro "Hai già Cartellino? Rientra").</li>
+<li>Scrivi il codice cliente, il codice qui sopra e una <b>nuova password</b>: ritrovi <b>tutto</b> (dipendenti, luoghi, timbrature). I cartelli e i telefoni restano buoni.</li></ol>
 <p class="warn">⚠️ Conserva questo foglio in un posto sicuro (cassaforte). Chi ha questo foglio può aprire i dati dei dipendenti.
 Digital Valut non ne ha una copia.</p>
 <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`;
@@ -6983,7 +7149,123 @@ Digital Valut non ne ha una copia.</p>
     FOLDER.error = "";
     renderFolder();
   }
+  // ---------------------------------------------------------- CASSAFORTE ONLINE (mai piu' dati persi, da qualsiasi computer)
+  // Lo stesso file dei dati della cartella (gia' cifrato con la chiave dell'azienda) + i report, copiati nella cassetta.
+  var SAFE = { savedAt: null, error: "", timer: null, pulled: false, syncing: false };
+  async function safeFetch(path, init = {}) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+    try {
+      const r = await fetch(cassettaUrl + path, { ...init, signal: ctl.signal, headers: { "Content-Type": "application/json" } });
+      let j = {}; try { j = await r.json(); } catch { j = {}; }
+      if (!r.ok) throw new Error(j.errore || "errore " + r.status);
+      return j;
+    } catch (e) { throw new Error(e && e.name === "AbortError" ? "internet lento" : (e && e.message) || "senza internet"); } finally { clearTimeout(t); }
+  }
+  const safePost = (req, action) => safeFetch(`/b/${req.box}/${action}`, { method: "POST", body: JSON.stringify(req.body) });
+  async function safeLookup(code) { return (await safeFetch(`/c/${await L.safeDoor(code)}/porta`)).porte || []; }
+  /** Unisce la copia online (fatta magari da un altro computer) con quella di qui: non si perde niente. */
+  async function safePull() {
+    const j = await safePost(await L.safeOpenRequest(state.key, "dati"), "apri");
+    if (j.data && L.vaultHeader(j.data).publicKeyHex === state.key.publicKeyHex) mergeSnapshot(await L.openVault(state.key, j.data));
+    SAFE.pulled = true;
+  }
+  async function safePush() {
+    if (!state.key || !state.company) return;
+    if (!SAFE.pulled) await safePull(); // prima si prende quello che c'e' online, poi si salva: mai sovrascrivere
+    const text = await L.sealVault(state.key, state.company, snapshot());
+    await safePost(await L.safeSaveRequest(state.key, state.company.code, "dati", text), "salva");
+    SAFE.savedAt = new Date(); SAFE.error = "";
+    renderFolder();
+  }
+  function scheduleSafe(ms = 1500) {
+    if (!state.key || !state.company) return;
+    clearTimeout(SAFE.timer);
+    SAFE.timer = setTimeout(() => safePush().catch((e) => { SAFE.error = e.message; renderFolder(); scheduleSafe(60000); }), ms);
+  }
+  async function safeReport(text) {
+    if (!state.key || !state.company) return;
+    try { await safePost(await L.safeSaveRequest(state.key, state.company.code, "report", text), "salva"); } catch { /* riprova al prossimo avvio (safeSync) */ }
+  }
+  /** Report: quelli di qui vanno online, quelli online (di altri computer) arrivano qui. */
+  async function safeSyncReports() {
+    const remote = new Set((await safePost(await L.safeOpenRequest(state.key, "elenco"), "apri")).ids || []);
+    const local = (await archiveAll()).filter((x) => x.code === state.company.code);
+    const localIds = new Set(local.map((x) => String(x.key).slice(0, 32)));
+    for (const x of local) if (!remote.has(String(x.key).slice(0, 32))) await safeReport(x.text);
+    const missing = [...remote].filter((id) => !localIds.has(id));
+    let added = 0;
+    for (let i = 0; i < missing.length; i += 20) {
+      const got = (await safePost(await L.safeOpenRequest(state.key, "report", missing.slice(i, i + 20)), "apri")).items || [];
+      for (const it of got) {
+        if (!it || typeof it.data !== "string") continue;
+        const key = await archivePut("report-ritrovato.cartellino.json", it.data);
+        if (key && !state.files.some((f) => f.key === key)) { state.files.push({ name: "report-ritrovato.cartellino.json", text: it.data, status: "", key, archived: true }); added++; }
+      }
+    }
+    if (added) await reopenFiles();
+  }
+  async function safeStart() {
+    if (SAFE.syncing || !state.key) return;
+    SAFE.syncing = true;
+    try {
+      await safePull();
+      renderPlaces(); renderSheet(); fillRules(); renderStaff();
+      await safePush();
+      await safeSyncReports();
+    } catch (e) { SAFE.error = e.message; renderFolder(); scheduleSafe(60000); } finally { SAFE.syncing = false; }
+  }
+  window.__cartellinoSafe = { info: () => ({ savedAt: SAFE.savedAt, error: SAFE.error }), push: () => safePush() }; // test automatici
+  /**
+   * Computer nuovo / browser cancellato: codice cliente + password (o codice del foglio di emergenza + nuova password)
+   * -> si ritrova tutto dalla cassaforte. null = per questo codice online non c'e' niente.
+   */
+  async function safeRestore(code, secret, newPwd) {
+    const porte = await safeLookup(code);
+    if (!porte.length) return null;
+    let found = null;
+    for (const p of porte) { try { found = await L.keyFromDoor(p.azienda, code, secret); break; } catch { /* prova la prossima */ } }
+    if (!found) throw new Error("WRONG");
+    const key = found.key;
+    const j = await safePost(await L.safeOpenRequest(key, "dati"), "apri");
+    if (!j.data) return null;
+    const head = L.vaultHeader(j.data), snap = await L.openVault(key, j.data);
+    restoreSnapshot(snap);
+    const sc = snap.company || {};
+    state.company = { ...sc, name: head.name || sc.name || code, code, color: sc.color || head.color || color, publicKeyHex: key.publicKeyHex, fingerprint: key.fingerprint,
+      appUrl: sc.appUrl || appUrl, recupero: head.recupero || sc.recupero || null, avvolta: head.avvolta || sc.avvolta || null };
+    if (found.via === "recupero") state.company.avvolta = await L.wrapCompanyKey(key, newPwd, "password");
+    state.key = key;
+    SAFE.pulled = true;
+    save(state.company);
+    show();
+    checkLicense();
+    unlocked();
+    return true;
+  }
+  $("backLost").onclick = () => {
+    const on = $("backSosBox").classList.toggle("hidden") === false;
+    $("backPwdLabel").textContent = on ? "La NUOVA password (almeno 8 caratteri)" : "La tua password";
+    $("backLost").textContent = on ? "↩️ Ho la password" : "🆘 Ho perso la password (ho il foglio di emergenza)";
+  };
+  $("backBtn").onclick = async () => {
+    const err = (t) => { $("backError").textContent = t; };
+    const code = $("backCode").value.replace(/\s+/g, "").toUpperCase();
+    const pwd = $("backPwd").value, sos = $("backSosBox").classList.contains("hidden") ? "" : $("backSos").value.trim();
+    if (!/^[A-Z0-9][A-Z0-9-]{1,18}[A-Z0-9]$/.test(code)) return err("Scrivi il codice cliente (es. ROSSI2026).");
+    if (!pwd) return err(sos ? "Scrivi la nuova password." : "Scrivi la password.");
+    if (sos) { const pErr = L.validatePassword(pwd); if (pErr) return err(pErr); if (pwd !== $("backNew2").value) return err("Le due password nuove non sono uguali."); }
+    err(""); $("backBtn").disabled = true; $("backBtn").textContent = "Cerco i tuoi dati…";
+    try {
+      const ok = await safeRestore(code, sos || pwd, pwd);
+      if (!ok) err("Per questo codice non ci sono dati online. Se è la prima volta, compila qui sotto \"È la prima volta?\". Se hai la cartella dei dati, toccala in fondo.");
+      else { $("backPwd").value = $("backNew2").value = $("backSos").value = ""; if (sos) alert("Fatto: da adesso usa la NUOVA password. Scrivila sul foglio."); }
+    } catch (e) {
+      err(e.message === "WRONG" ? (sos ? "Codice del foglio di emergenza sbagliato." : "Password sbagliata. L'hai persa? Tocca \"🆘 Ho perso la password\".") : "Non riesco a collegarmi (" + e.message + "). Controlla internet e riprova.");
+    } finally { $("backBtn").disabled = false; $("backBtn").textContent = "🔑 Rientra"; }
+  };
+
   function scheduleVault() {
+    scheduleSafe();
     if (!FOLDER || !FOLDER.ok) return;
     clearTimeout(FOLDER.timer);
     FOLDER.timer = setTimeout(() => writeVault().catch((e) => { FOLDER.error = "Non riesco a salvare nella cartella: " + (e && e.message ? e.message : "errore"); renderFolder(); }), 500);
@@ -7043,7 +7325,10 @@ Digital Valut non ne ha una copia.</p>
     if (!bar) return;
     if (!state.company || !state.key) { bar.classList.add("hidden"); return; }
     bar.classList.remove("hidden");
-    if (FOLDER.ok && !FOLDER.error) {
+    if (SAFE.savedAt && !SAFE.error && !(FOLDER.ok && !FOLDER.error)) {
+      bar.className = "ok noprint";
+      bar.textContent = `☁️ Tutto al sicuro online (cifrato) · alle ${SAFE.savedAt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}: da qualsiasi computer rientri con codice e password`;
+    } else if (FOLDER.ok && !FOLDER.error) {
       bar.className = "ok noprint";
       bar.textContent = `💾 Tutto salvato nella cartella «${(FOLDER.handle && FOLDER.handle.name) || "cartella"}»${FOLDER.savedAt ? " · alle " + FOLDER.savedAt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : ""}`;
     } else {
@@ -7060,11 +7345,16 @@ Digital Valut non ne ha una copia.</p>
     const showWarn = !!state.key && !FOLDER.ok && startDone();
     renderStart();
     $("folderWarn").classList.toggle("hidden", !showWarn);
+    if (!$("safeState")) el.insertAdjacentHTML("afterend", `<p id="safeState" style="margin:6px 0"></p>`);
     if (!canFolder) el.innerHTML = `<span class="bad">Per la cartella dei dati apri Cartellino con <b>Microsoft Edge</b> o <b>Google Chrome</b>.</span>`;
     else if (FOLDER.error) el.innerHTML = `<span class="bad">${esc(FOLDER.error)}</span>`;
     else if (FOLDER.ok) el.innerHTML = `<span class="ok">✅ Collegata: <b>${esc(FOLDER.handle.name || "cartella")}</b>${FOLDER.savedAt ? ` · ultimo salvataggio alle ${esc(FOLDER.savedAt.toLocaleTimeString("it-IT"))}` : ""}</span>`;
     else if (FOLDER.needPermission) el.innerHTML = `<span class="warn">🔓 La cartella <b>${esc(FOLDER.handle.name || "")}</b> va ricollegata (Windows lo chiede per sicurezza).</span>`;
-    else el.innerHTML = `<span class="bad">⚠️ Non collegata: i dati sono solo in questo browser.</span>`;
+    else el.innerHTML = SAFE.savedAt ? `<span class="note">Non collegata (facoltativa): i dati sono comunque al sicuro online.</span>` : `<span class="bad">⚠️ Non collegata: i dati sono solo in questo browser.</span>`;
+    const se = $("safeState");
+    if (se) se.innerHTML = SAFE.error ? `<span class="warn">☁️ Copia online: ${esc(SAFE.error)} (riprovo da solo)</span>`
+      : SAFE.savedAt ? `<span class="ok">☁️ Copia online cifrata: salvata alle ${esc(SAFE.savedAt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }))}. Da un altro computer: "Rientra" con codice e password.</span>`
+      : `<span class="note">☁️ Copia online: in attesa di internet…</span>`;
   }
   $("folderPick").onclick = chooseFolder;
   $("saveBar").onclick = () => { if ($("saveBar").classList.contains("bad")) $("folderWarnBtn").onclick(); };
