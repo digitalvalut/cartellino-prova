@@ -4645,7 +4645,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612231106"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612231134"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -6940,6 +6940,12 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
   }
   function autoStart() {
     renderAuto();
+    // computer nuovo / dati ritrovati dalla cassaforte: si RICONFERMA alla cassetta che "Ricevi tutto in automatico" e' acceso
+    // (cosi' i telefoni la vedono accesa anche se nel frattempo e' stata spenta da un altro computer o da una prova)
+    if (state.company && state.company.cassetta && state.key && !AUTO.confirmed) {
+      AUTO.confirmed = true;
+      void cassettaPost("attiva", "1", { on: true }).catch(() => { AUTO.confirmed = false; });
+    }
     if (AUTO.timer) clearInterval(AUTO.timer);
     AUTO.timer = setInterval(() => { void autoPoll().then(renderToday); }, 60000);
     void autoPoll();
