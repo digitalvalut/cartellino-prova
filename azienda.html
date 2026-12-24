@@ -172,6 +172,10 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
   .chip { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: #fff; cursor: pointer; font: inherit; font-size: 14px; }
   .chip.on { background: #6d28d9; color: #fff; border-color: #6d28d9; }
+  body.bigtext main { zoom: 1.25; }
+  body.bigtext #bigTextBtn { background: #1e3a8a; color: #fff; }
+  #todayList li.pgrp { font-size: 17px; background: var(--bg); }
+  #todayList li.pgrp .n { font-size: 22px; min-width: 34px; color: var(--ok); }
   #saveBar { margin: 0 0 10px; padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; }
   #saveBar.ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
   #saveBar.bad { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; cursor: pointer; } /* avviso, non allarme */
@@ -190,7 +194,7 @@
   body[data-view="dipendenti"] #staffCard { display: block !important; }
   body[data-view] #folderCard { display: none !important; }
   body[data-view="report"] #folderCard { display: block !important; }
-  body[data-view]:not([data-view="oggi"]) #folderWarn, body[data-view]:not([data-view="oggi"]) #startCard { display: none !important; }
+  body[data-view]:not([data-view="oggi"]) #folderWarn, body[data-view]:not([data-view="oggi"]) #startCard, body[data-view]:not([data-view="oggi"]) #welcomeTips { display: none !important; }
   body[data-view="qr"] #sheetCard, body[data-view="qr"] #places, body[data-view="qr"] #resetBox, body[data-view="qr"] #rulesCard, body[data-view="qr"] #sosCard { display: block !important; }
   body[data-view] #sosCard, body[data-view] #autoCard { display: none !important; }
   body[data-view="qr"] #sosCard, body[data-view="qr"] #autoCard { display: block !important; }
@@ -299,6 +303,7 @@
   <button data-view="dipendenti"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span class="lbl">Dipendenti</span></button>
   <button data-view="mese"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span class="lbl">Mese</span></button>
   <button data-view="qr"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span class="lbl">Impostazioni</span></button>
+  <button type="button" id="bigTextBtn" class="help" title="Caratteri più grandi (per leggere meglio)">🔍 <span class="lbl">Grande</span></button>
   <a id="helpBtn" class="help" href="https://digitalvalut.github.io/cartellino/guida.pdf" target="_blank" rel="noopener" title="Apre la guida con le foto di ogni pagina (serve internet; la stessa guida è anche sul Desktop, cartella &quot;Cartellino - guida e fogli&quot;)"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span class="lbl">Aiuto</span></a>
 </nav>
 <main>
@@ -443,6 +448,17 @@
     <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Primi passi</h2>
     <p class="muted" style="margin:0">Poche cose da fare una volta sola. Si spuntano da sole.</p>
     <ol id="startList"></ol>
+  </section>
+
+  <section class="card hidden noprint" id="welcomeTips" style="border:2px solid #93c5fd;background:#eff6ff">
+    <h2 style="margin:0 0 6px;font-size:20px">👋 Benvenuto in Cartellino: 3 cose e sai tutto</h2>
+    <ol style="margin:0 0 10px;padding-left:22px;font-size:17px;line-height:1.7">
+      <li><b>🏠 Oggi</b>: i numeri grandi dicono chi c'è e chi no. Toccali per vedere i nomi.</li>
+      <li><b>📋 Da fare</b>: qui approvi o rifiuti (ferie, permessi, uscite). Un tocco.</li>
+      <li><b>📅 Mese</b>: a fine mese premi <b>✉️ Manda TUTTO al consulente</b>. Fatto.</li>
+    </ol>
+    <button class="primary" id="welcomeOk" type="button">👍 Ho capito</button>
+    <span class="note">Per leggere meglio: <b>🔍 Grande</b> in alto. Per l'aiuto con le foto: <b>❓ Aiuto</b>.</span>
   </section>
 
   <section class="card hidden noprint" id="todayCard">
@@ -4703,7 +4719,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612241357"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612241427"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5527,6 +5543,24 @@ var qrcode = function() {
     $("regPrint").onclick = () => $("pdfBtn").click(); // UN solo pulsante: tutto il mese insieme
   }
   window.__cartellinoRegistro = () => registro(); // test automatici
+  // 👋 PRIMO ACCESSO: 3 righe, "Ho capito" e non torna più (salvato anche nei dati, cosi' vale su ogni computer)
+  function renderWelcome() {
+    let seen = false;
+    try { seen = localStorage.getItem("cartellino.benvenuto") === "1" || !!loadJson("cartellino.orario").benvenuto; } catch { /* niente */ }
+    $("welcomeTips").classList.toggle("hidden", seen || !state.company || !state.key || !!window.__cartellinoNoWelcome);
+  }
+  $("welcomeOk").onclick = () => {
+    try { localStorage.setItem("cartellino.benvenuto", "1"); } catch { /* niente */ }
+    saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), benvenuto: true });
+    renderWelcome();
+  };
+  // 🔍 CARATTERI GRANDI: un tocco, Cartellino se lo ricorda
+  try { if (localStorage.getItem("cartellino.grande") === "1") document.body.classList.add("bigtext"); } catch { /* niente */ }
+  $("bigTextBtn").onclick = () => {
+    const on = !document.body.classList.contains("bigtext");
+    document.body.classList.toggle("bigtext", on);
+    try { localStorage.setItem("cartellino.grande", on ? "1" : "0"); } catch { /* niente */ }
+  };
   // Pulsante "📒 Registro" in Oggi: un clic, si apre anche senza timbrature caricate
   function regButton() {
     try { const n = registro().filter((x) => x.red && Date.now() - Date.parse(x.t) < 7 * 86400000).length; $("regOpenBtn").textContent = n ? `📒 Registro · 🔴 ${n} da guardare` : "📒 Registro"; } catch { /* niente */ }
@@ -6793,6 +6827,8 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(new Date()); } catch { return ymd(new Date()); }
   }
   /** Dove ha timbrato, ben visibile: "📍 POSTAZIONE KM 27 ✅ sul posto" (solo il nome del luogo e l'esito, mai le coordinate). */
+  /** Gruppo di "Le persone" quando sono tante: il posto dove sono (📍 Cantiere…, 🚚 Sui mezzi). */
+  function grpOf(rec) { return !rec || !rec.place || !rec.place.nome ? "📍 Senza luogo" : rec.place.tipo === "mezzo" ? "🚚 Sui mezzi" : "📍 " + rec.place.nome; }
   function whereHtml(rec) {
     if (!rec || !rec.place || !rec.place.nome) return "";
     const g = rec.geo;
@@ -6822,7 +6858,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
       const age = prev ? Date.now() - Date.parse(prev.timestamp) : Infinity;
       if (prev && prev.type === "ENTRATA" && age >= 0 && age < 12 * 3600000) {
         const where = whereHtml(prev);
-        return { icon: "🟢", text: `al lavoro dalle <b>${esc(prev.time)}</b> (da ieri)${where}`, cls: "in", order: 0, kind: "in" };
+        return { icon: "🟢", text: `al lavoro dalle <b>${esc(prev.time)}</b> (da ieri)${where}`, cls: "in", order: 0, kind: "in", grp: grpOf(prev) };
       }
     }
     if (punches.length) {
@@ -6831,9 +6867,9 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
       const where = whereHtml(last);
       const veh = vehicleNow(cf);
       const vehTxt = veh ? ` · ${vehIcon(veh.mezzo.id)} <b>${esc(veh.mezzo.nome)}</b> dalle ${esc(veh.time)}` : "";
-      if (last.type === "ENTRATA") return { icon: "🟢", text: `al lavoro dalle <b>${esc(first.time)}</b>${where}${vehTxt}`, cls: "in", order: 0, kind: "in" };
+      if (last.type === "ENTRATA") return { icon: "🟢", text: `al lavoro dalle <b>${esc(first.time)}</b>${where}${vehTxt}`, cls: "in", order: 0, kind: "in", grp: veh ? "🚚 Sui mezzi" : grpOf(last) };
       // fuori per un momento (scelto dall'operaio quando ha timbrato l'uscita)
-      if (last.motivo === "SERVIZIO") return { icon: "🧾", text: `fuori <b>per servizio</b> dalle <b>${esc(last.time)}</b>${sinceText(last.timestamp)}${where}`, cls: "in", order: 1, kind: "in" };
+      if (last.motivo === "SERVIZIO") return { icon: "🧾", text: `fuori <b>per servizio</b> dalle <b>${esc(last.time)}</b>${sinceText(last.timestamp)}${where}`, cls: "in", order: 1, kind: "in", grp: "🧾 Fuori per servizio" };
       if (last.motivo === "PERMESSO") return { icon: "🏥", text: `in <b>permesso / visita</b> dalle <b>${esc(last.time)}</b>${sinceText(last.timestamp)}`, cls: "away", order: 3, kind: "away" };
       if (last.motivo === "PERSONALE") return { icon: "🚪", text: `uscito <b>per motivi personali</b> alle <b>${esc(last.time)}</b>${sinceText(last.timestamp)}`, cls: "out", order: 2, kind: "out" };
       return { icon: "🔴", text: `uscito alle <b>${esc(last.time)}</b>${first.type === "ENTRATA" ? ` (entrato alle ${esc(first.time)})` : ""}${where}`, cls: "out", order: 2, kind: "out" };
@@ -6867,6 +6903,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     }
   }
   function renderToday() {
+    try { renderWelcome(); } catch { /* niente */ }
     const card = $("todayCard");
     if (!card || !state.company || !state.key) { if (card) card.classList.add("hidden"); return; }
     try { renderTodayMezzi(); } catch { /* niente */ }
@@ -6897,7 +6934,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
       if (st.kind === "in") nIn++; else if (st.kind === "out") nOut++; else if (st.kind === "away") nAway++; else if (st.kind === "late") { nLate++; lateNames.push([cf, who.name]); } else nNone++;
       const far = st.text.includes("data-far");
       if (far) nFar++;
-      rows.push({ kind: st.kind, far, order: st.order, name: who.name, html: `<li class="${st.cls}"><span>${st.icon}</span><span class="who"><a href="#" data-person="${esc(cf)}">${esc(who.name)}</a></span><span>${st.text}</span></li>` });
+      rows.push({ kind: st.kind, far, order: st.order, name: who.name, grp: st.grp || "", html: `<li class="${st.cls}"><span>${st.icon}</span><span class="who"><a href="#" data-person="${esc(cf)}">${esc(who.name)}</a></span><span>${st.text}</span></li>` });
     }
     rows.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
     const [y, m, g] = today.split("-");
@@ -6922,6 +6959,17 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
       more = (nn ? `<li class="more"><button type="button" class="btn-small" data-tfilter="none">👀 Mostra i ${nn} che non hanno ancora timbrato</button></li>` : "")
         + (no ? `<li class="more"><button type="button" class="btn-small" data-tfilter="out">🔴 Mostra i ${no} già usciti</button></li>` : "");
     }
+    // TANTE PERSONE AL LAVORO: una riga per luogo con il numero, un tocco apre il gruppo (problemi sempre in vista)
+    const atWork = list.filter((r) => r.kind === "in");
+    if (!f && atWork.length > (window.__cartellinoGroupMax != null ? window.__cartellinoGroupMax : 15)) {
+      const groups = new Map();
+      for (const r of atWork) { const g = r.grp || "📍 Senza luogo"; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(r); }
+      const top = list.filter((r) => r.kind !== "in" || r.far);
+      const gl = [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([g, rs]) =>
+        `<li class="tgrp pgrp"><b class="n">${rs.length}</b> <span>${esc(g)}</span><span style="flex:1"></span><button type="button" class="btn-small" data-pgroup="${esc(g)}">${state.peopleGroup === g ? "Chiudi" : "Apri"}</button></li>`
+        + (state.peopleGroup === g ? rs.map((r) => r.html).join("") : ""));
+      $("todayList").innerHTML = top.filter((r) => r.kind !== "in").map((r) => r.html).join("") + top.filter((r) => r.kind === "in").map((r) => r.html).join("") + gl.join("") + more;
+    } else
     $("todayList").innerHTML = (list.map((r) => r.html).join("") + more) || `<li class="note">Nessuno.</li>`;
     $("todayNote").innerHTML = state.company.cassetta
       ? `📬 Si aggiorna da solo ogni minuto.${AUTO.lastAt ? " Ultimo aggiornamento: " + esc(new Date(AUTO.lastAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })) + "." : ""}`
@@ -6929,6 +6977,12 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     card.classList.remove("hidden");
   }
   window.__cartellinoToday = () => renderToday(); // test automatici
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pgroup]");
+    if (!b) return;
+    state.peopleGroup = state.peopleGroup === b.dataset.pgroup ? "" : b.dataset.pgroup;
+    renderToday();
+  });
   window.__cartellinoMonthRefresh = () => safeRender(); // test automatici
   // Ogni minuto "Oggi" si rinfresca da solo (es. "fuori da 2 ore e 15 min"), anche senza la ricezione automatica.
   setInterval(() => {
