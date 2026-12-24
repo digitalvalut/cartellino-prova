@@ -3,9 +3,9 @@
  * - pagine: prima la rete (versione aggiornata), senza rete l'ultima copia salvata;
  * - file del programma e icone: dalla copia salvata (cambiano nome a ogni versione);
  * - elenco clienti (licenze.json): SEMPRE dalla rete, mai dalla copia (serve al blocco licenza).
- * "202612241306" viene sostituito a ogni pubblicazione.
+ * "202612241357" viene sostituito a ogni pubblicazione.
  */
-const CACHE = "cartellinoprova-202612241306";
+const CACHE = "cartellinoprova-202612241357";
 const PAGES = ["./", "attiva", "privacy", "login", "home", "leave", "invito", "azienda.html", "manifest.json", "icon-192.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
@@ -33,7 +33,8 @@ self.addEventListener("fetch", (event) => {
 
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req)
+      // "no-cache": chiede sempre al sito se la pagina e' cambiata (cosi' l'aggiornamento arriva subito, non dopo 10 minuti)
+      fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();

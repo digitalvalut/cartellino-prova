@@ -220,6 +220,8 @@
 
   body[data-view="mese"] #results .panel[data-panel="dash"], body[data-view="mese"] #results .panel[data-panel="people"],
   body[data-view="mese"] .tabs button[data-tab="dash"], body[data-view="mese"] .tabs button[data-tab="people"] { display: none !important; }
+  /* semplicità: gli avvisi stanno già nel riquadro giallo "Prima di mandarlo al consulente" */
+  body[data-view="mese"] .tabs button[data-tab="checks"] { display: none !important; }
   .outbox { border: 2px solid #86efac; background: #f0fdf4; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
   .outbox h3 { margin: 0 0 8px; font-size: 17px; }
   .madeby { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 28px; color: var(--ink2); font-size: 13px; }
@@ -307,9 +309,8 @@
   </section>
 
   <section class="card hidden noprint" id="updateBox" style="padding:12px 18px;border-color:#93c5fd;background:#eff6ff">
-    🆕 <b>È disponibile una nuova versione dell'Area azienda.</b>
-    <a id="updateLink" target="_blank" rel="noopener">Scaricala qui</a> (tasto destro → "Salva link con nome") e sostituisci questo file:
-    i tuoi dati restano nel browser e nella copia di sicurezza.
+    🆕 <b>C'è una versione nuova di Cartellino.</b> Chiudi questa finestra e riaprila dall'icona sul Desktop: si aggiorna da sola
+    (i tuoi dati restano). <a id="updateLink" target="_blank" rel="noopener" class="note">Apri la versione nuova</a>
   </section>
   <section class="card hidden noprint" id="licenseBox" style="padding:12px 18px"><span id="licenseText"></span></section>
 
@@ -449,7 +450,10 @@
     <div class="bignums" id="todayCount"></div>
     <div id="todayMezzi"></div>
     <div id="todoBox"></div>
-    <p class="note" style="margin:6px 2px 0">📒 Ogni decisione resta scritta nel <b>Registro</b> (Mese → 📒 Registro), per sempre.</p>
+    <div class="row" style="align-items:center;margin:8px 2px 0"><button class="btn-small" id="regOpenBtn" data-regopen="1">📒 Registro</button>
+      <span class="note">ogni decisione resta scritta, per sempre</span></div>
+    <div class="todomodal hidden" id="regModal"><div class="tbox"><div class="thead"><b>📒 Registro delle decisioni</b><span style="flex:1"></span>
+      <button class="btn-small" id="regModalPrint">🖨️ Stampa</button><button class="btn-small" data-regclose="1">✕ Chiudi</button></div><div id="regModalBody"></div></div></div>
     <h3 id="peopleTitle" style="margin:16px 0 0;font-size:17px">👷 Le persone</h3>
     <ul id="todayList"></ul>
     <p class="note" id="todayNote" style="margin:8px 0 0"></p>
@@ -606,15 +610,17 @@
   <section class="card hidden noprint" id="rulesCard">
     <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg>Dati della ditta</h2>
     <p class="sec-note">Si fa una volta sola. L'orario di ogni persona si scrive nella sua cartella (Dipendenti → il suo nome).</p>
-      <h3 style="font-size:16px;margin:12px 0 2px">🏢 La ditta</h3>
-      <div class="row" style="margin-top:4px;align-items:flex-end">
+      <div class="row" style="margin-top:8px;align-items:flex-end">
+        <label class="note">✉️ <b>Email del consulente</b><br><input id="ruleEmail" type="email" placeholder="nome@esempio.it" style="width:260px"></label>
+      </div>
+      <p id="ruleEmailError" class="bad" style="min-height:1.2em;margin:6px 0 0"></p>
+      <details id="moreRules" style="margin:4px 0 0"><summary class="note" style="cursor:pointer;font-weight:700">Altre regole (facoltative): orario di avviso, santo patrono, cosa vede il telefono, conti</summary>
+      <div class="row" style="margin-top:8px;align-items:flex-end">
         <label class="note">⏰ Avvisami se a quest'ora qualcuno non è ancora arrivato<br><input id="ruleAlert" type="time" style="width:120px"> <span class="muted">(vuoto = nessun avviso)</span></label>
         <label class="note">🎉 Santo patrono del paese (gg/mm)<br><input id="rulePatrono" placeholder="es. 29/06" style="width:110px"></label>
-        <label class="note">✉️ Email del consulente<br><input id="ruleEmail" type="email" placeholder="nome@esempio.it" style="width:260px"></label>
         <label class="note" id="ruleReportEmailBox">Email dove i dipendenti mandano il report<br><input id="ruleReportEmail" type="email" placeholder="cartellini.ditta@gmail.com" style="width:260px"></label>
         <span class="hidden"><input id="ruleOre" type="number"><input id="ruleSabato" type="checkbox"></span>
       </div>
-      <p id="ruleEmailError" class="bad" style="min-height:1.2em;margin:6px 0 0"></p>
       <h3 style="font-size:16px;margin:14px 0 2px">📱 Il telefono del dipendente</h3>
       <label class="note" style="display:block;margin-top:4px"><b>Cosa vede?</b><br>
         <select id="optMostra" style="width:auto;margin-top:4px">
@@ -628,6 +634,7 @@
       <h3 style="font-size:16px;margin:14px 0 2px">🧮 I conti</h3>
       <label class="note" style="display:block;margin-top:4px"><input type="checkbox" id="optConti"> Mostrami anche straordinari, saldo e banca ore</label>
       <p class="note" style="margin:4px 0 0">Di solito non serve: li calcola il consulente con il contratto.</p>
+      </details>
   </section>
 
   <section class="card hidden" id="results">
@@ -637,14 +644,14 @@
     <div id="monthCheck" class="noprint"></div>
     <div class="row noprint" id="sendRow" style="align-items:center;margin:4px 0 14px">
       <button class="primary big" id="sendBtn">✉️ Manda TUTTO al consulente</button>
-      <details id="otherFormats" style="display:inline-block"><summary class="note" style="cursor:pointer">▸ Altri formati</summary>
+      <button id="pdfBtn">🖨️ Stampa il mese</button>
+    </div>
+    <details class="noprint" id="otherFormats" style="margin:0 0 6px"><summary class="note" style="cursor:pointer">Altri formati (Excel, file paghe)</summary>
       <button class="btn-small" id="xlsxBtn">📊 Scarica Excel</button>
       <button class="btn-small" id="payBtn" title="Da importare nel programma paghe del consulente (Buffetti, Zucchetti, TeamSystem...)">📄 File per programma paghe</button>
-      </details>
-      <button class="btn-small" id="pdfBtn">🖨️ Stampa il mese</button>
-    </div>
-    <details class="noprint" id="notesBox" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 14px">
-      <summary style="cursor:pointer;font-weight:800">✍️ Note per il consulente <span id="notesCount" class="note"></span></summary>
+    </details>
+    <details class="noprint" id="notesBox" style="margin:0 0 14px">
+      <summary class="note" style="cursor:pointer">✍️ Note per il consulente <span id="notesCount" class="note"></span></summary>
       <p class="note" style="margin:6px 0">Quello che Cartellino non sa (trasferta, reperibilità, ore non timbrate, premi…): va nel file del consulente.</p>
       <div class="row" style="align-items:flex-end;gap:8px;flex-wrap:wrap">
         <label class="note">Chi<br><select id="noteCf"></select></label>
@@ -670,7 +677,7 @@
     <div class="panel" data-panel="dash"><div id="dash"></div></div>
     <div class="panel hidden" data-panel="summary"><div class="tablewrap"><table id="tSummary"></table></div>
       <div id="calBox"></div>
-      <p class="note">Ore calcolate solo su turni completi (ENTRATA + USCITA) con firma valida. Le assenze sono in giorni di calendario (quelle rifiutate non contano). Ordinarie, festive e notturne: nel file Excel per il consulente.</p></div>
+      <p class="note">Ore dai turni completi (entrata + uscita) con firma valida. I dettagli per il consulente sono nel file Excel.</p></div>
     <div class="panel hidden" data-panel="detail"><div class="tablewrap"><table id="tDetail"></table></div></div>
     <div class="panel hidden" data-panel="leaves"><div class="tablewrap"><table id="tLeaves"></table></div>
       <p class="note">Le note sulla malattia sono dati sanitari: mostrale solo a chi gestisce il personale.</p></div>
@@ -4696,7 +4703,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612241306"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612241357"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4797,11 +4804,23 @@ var qrcode = function() {
       const res = await fetch(base + "versione.json?t=" + Date.now(), { cache: "no-store" });
       const v = await res.json();
       if (v && /^\d{12}$/.test(String(v.area)) && String(v.area) > AREA_VERSION) {
+        // AGGIORNAMENTO DA SOLO (24/12/2026, volontà del proprietario): il datore non deve fare niente.
+        // Solo online (https), una volta per versione, e mai mentre si sta scrivendo (i dati restano nel browser).
+        let tried = "";
+        try { tried = sessionStorage.getItem("cartellino.aggiorno") || ""; } catch { /* niente */ }
+        const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.value;
+        if (location.protocol === "https:" && tried !== String(v.area) && !typing) {
+          try { sessionStorage.setItem("cartellino.aggiorno", String(v.area)); } catch { /* niente */ }
+          try { await fetch(location.pathname, { cache: "reload" }); } catch { /* niente */ }
+          location.reload();
+          return;
+        }
         $("updateBox").classList.remove("hidden");
         $("updateLink").href = base + "azienda.html";
       }
     } catch { /* senza internet nessun avviso */ }
   }
+  setInterval(() => { if (!document.hidden) void checkAreaUpdate(); }, 30 * 60 * 1000); // aperta tutto il giorno: ogni mezz'ora
 
   // ---------------------------------------------------------- menù: una pagina alla volta
   function setView(v) {
@@ -5423,12 +5442,15 @@ var qrcode = function() {
       [d.leaves.filter((l) => l.valid && !decisions()[l.id]).length, "richieste da decidere"],
     ].map(([n, l], i) => `<div class="stat"><div class="n ${i === 3 && n ? "bad" : ""}">${esc(n)}</div><div class="l">${esc(l)}</div></div>`).join("");
 
-    table($("tSummary"),
-      [{ t: "Dipendente" }, { t: "Giorni lavorati", num: 1 }, { t: "Ore lavorate", num: 1 }, { t: "di cui straordinari", num: 1 },
-       { t: "Ferie (gg)", num: 1 }, { t: "Malattia (gg)", num: 1 }, { t: "Permessi (gg · ore)", num: 1 }, { t: "Ore confermate" }],
-      summary.map((r) => ({ cls: r.anomalies ? "anom" : "", cells: [`<b>${esc(r.name)}</b>${r.anomalies ? ` <span class="pill warn" title="turni da controllare">⚠️ ${r.anomalies}</span>` : ""}`, r.days, L.formatMinutes(r.minutes),
-        r.str ? `<b>${L.formatMinutes(r.str)}</b>` : "", r.ferie || "", r.malattia || "", [r.sindacale + r.altri || "", r.perOre ? L.formatMinutes(r.perOre) + " h" : ""].filter(Boolean).join(" · "), confirmCell(confirmOf(r.cf, m))] })),
-      "Nessun dato in questo mese.");
+    {
+      const head = [{ t: "Dipendente" }, { t: "Giorni lavorati", num: 1 }, { t: "Ore lavorate", num: 1 }, { t: "di cui straordinari", num: 1 },
+        { t: "Ferie (gg)", num: 1 }, { t: "Malattia (gg)", num: 1 }, { t: "Permessi (gg · ore)", num: 1 }, { t: "Ore confermate" }];
+      const rows = summary.map((r) => ({ cls: r.anomalies ? "anom" : "", cells: [`<b>${esc(r.name)}</b>${r.anomalies ? ` <span class="pill warn" title="turni da controllare">⚠️ ${r.anomalies}</span>` : ""}`, r.days, L.formatMinutes(r.minutes),
+        r.str ? `<b>${L.formatMinutes(r.str)}</b>` : "", r.ferie || "", r.malattia || "", [r.sindacale + r.altri || "", r.perOre ? L.formatMinutes(r.perOre) + " h" : ""].filter(Boolean).join(" · "), confirmCell(confirmOf(r.cf, m))] }));
+      // semplicità: le colonne vuote per tutti (es. nessuna malattia nel mese) non si mostrano
+      const keep = head.map((h, i) => i < 3 || rows.some((r) => String(r.cells[i] == null ? "" : r.cells[i]).replace(/<[^>]*>/g, "").trim() !== ""));
+      table($("tSummary"), head.filter((_, i) => keep[i]), rows.map((r) => ({ ...r, cells: r.cells.filter((_, i) => keep[i]) })), "Nessun dato in questo mese.");
+    }
 
     table($("tDetail"),
       [{ t: "Data" }, { t: "Dipendente" }, { t: "Entrata" }, { t: "Uscita" }, { t: "Ore", num: 1 }, { t: "Mansione" }, { t: "Luogo" }, { t: "Note" }],
@@ -5472,6 +5494,7 @@ var qrcode = function() {
   const LOG_STORE = "cartellino.registro";
   function registro() { try { const v = JSON.parse(localStorage.getItem(LOG_STORE) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
   function logAdd(txt, opt) {
+    setTimeout(() => { try { regButton(); } catch { /* niente */ } }, 0);
     try {
       const o = opt || {}, b = new Uint8Array(6);
       crypto.getRandomValues(b);
@@ -5504,6 +5527,28 @@ var qrcode = function() {
     $("regPrint").onclick = () => $("pdfBtn").click(); // UN solo pulsante: tutto il mese insieme
   }
   window.__cartellinoRegistro = () => registro(); // test automatici
+  // Pulsante "📒 Registro" in Oggi: un clic, si apre anche senza timbrature caricate
+  function regButton() {
+    try { const n = registro().filter((x) => x.red && Date.now() - Date.parse(x.t) < 7 * 86400000).length; $("regOpenBtn").textContent = n ? `📒 Registro · 🔴 ${n} da guardare` : "📒 Registro"; } catch { /* niente */ }
+  }
+  function openRegModal() {
+    const all = registro().filter((x) => x && x.t).sort((a, b) => b.t.localeCompare(a.t));
+    const red = all.filter((x) => x.red);
+    $("regModalBody").innerHTML = (red.length ? `<h4>🔴 Da guardare (${red.length})</h4><ul class="reglist">${red.slice(0, 100).map(logLine).join("")}</ul>` : "")
+      + `<h4>Tutte (${all.length})</h4>${all.length ? `<ul class="reglist">${all.slice(0, 500).map(logLine).join("")}</ul>` : '<p class="note">Ancora nessuna decisione: si scrive da sola appena accetti o rifiuti qualcosa.</p>'}`
+      + (all.length > 500 ? '<p class="note">Le più vecchie: 📅 Mese → 📒 Registro, mese per mese.</p>' : "");
+    $("regModal").classList.remove("hidden");
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-regopen]")) { openRegModal(); return; }
+    if (e.target.closest("[data-regclose]") || e.target.id === "regModal") $("regModal").classList.add("hidden");
+  });
+  $("regModalPrint").onclick = () => {
+    const w = window.open("", "_blank");
+    if (!w) return;
+    w.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Registro - ${esc(state.company ? state.company.name : "")}</title><style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:24px}ul{list-style:none;padding:0}li{margin:4px 0}li.red{color:#b91c1c;font-weight:700}.t{display:inline-block;min-width:130px;color:#475569}</style></head><body><h1>📒 Registro delle decisioni</h1><p><b>${esc(state.company ? state.company.name : "")}</b> · stampato il ${esc(new Date().toLocaleString("it-IT"))}</p>${$("regModalBody").innerHTML}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
+    w.document.close();
+  };
   const saveJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* il browser non salva */ } scheduleVault(); };
   const decisions = () => loadJson(DEC_STORE);
   /** Uscite che il datore ha detto "per lavoro" (o "no"): { "cf|idUscita": "SERVIZIO" | "NO" } (salvate con le decisioni). */
@@ -5975,8 +6020,8 @@ var qrcode = function() {
       : `<span class="pill ok">GPS spento</span> si registra solo il luogo del QR.`;
     const list = loadPlaces();
     table($("tPlaces"),
-      [{ t: "Luogo" }, { t: "Coordinate" }, { t: "Raggio", num: 1 }, { t: "Controllo" }, { t: "" }],
-      list.map((p) => ({ cells: [p.tipo === "mezzo" ? vehicleLabel(p) + (p.targa ? "" : ` <button class="btn-small" data-place="fix" data-pid="${esc(p.id)}">✏️ Aggiungi targa e modello</button>`) : `📍 <b>${esc(p.nome)}</b>`, p.tipo === "mezzo" ? "mezzo in movimento" : p.lat == null ? "senza posizione (solo QR)" : `${p.lat}, ${p.lng}`, p.tipo === "mezzo" || p.lat == null ? "—" : `${p.r} m`,
+      [{ t: "Luogo" }, { t: "Controllo" }, { t: "" }],
+      list.map((p) => ({ cells: [(p.tipo === "mezzo" ? vehicleLabel(p) + (p.targa ? "" : ` <button class="btn-small" data-place="fix" data-pid="${esc(p.id)}">✏️ Aggiungi targa e modello</button>`) : `📍 <b>${esc(p.nome)}</b>`) + `<br><span class="note" title="${p.tipo !== "mezzo" && p.lat != null ? esc(`${p.lat}, ${p.lng}`) : ""}">${p.tipo === "mezzo" ? "mezzo in movimento" : p.lat == null ? "solo QR" : `sulla mappa · ${p.r} m`}</span>`,
         p.tipo === "mezzo" ? `<button class="btn-small" data-place="km" data-pid="${esc(p.id)}">${p.km ? "🔢 chiede i km" : "senza km"}</button> <button class="btn-small" data-place="maint" data-pid="${esc(p.id)}">🔧 Scadenze${hasMaint(p) ? "" : " (facoltativo)"}</button>${maintAlerts(p).map((x) => ` <span class="pill ${x.lvl}">${esc(x.short)}</span>`).join("")}`
           : p.lat == null ? `<span class="note">QR libero</span>`
           : !state.company.gps ? `<span class="note">QR libero (GPS spento)</span>`
@@ -6726,7 +6771,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
         </div>
               ${v.invito ? `<p class="note" style="margin:10px 0 0">Creato per errore? <button class="btn-small" data-staff="delete" ${ids}>🗑 Elimina del tutto</button></p>` : ""}
       </details>
-      <p class="note">Saldo: <b style="color:#15803d">+</b> = ha lavorato più del suo orario · <b style="color:#b91c1c">−</b> = ore da recuperare. Ferie, malattia, permessi, sabati di riposo e festivi non contano.</p>`;
+      <p class="note ${loadJson("cartellino.orario").conti ? "" : "hidden"}">Saldo: <b style="color:#15803d">+</b> = ha lavorato più del suo orario · <b style="color:#b91c1c">−</b> = ore da recuperare. Ferie, malattia, permessi, sabati di riposo e festivi non contano.</p>`;
     $("personCard").classList.remove("hidden");
   }
   window.__cartellinoPerson = (cf) => openPerson(cf); // test automatici
@@ -6880,7 +6925,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     $("todayList").innerHTML = (list.map((r) => r.html).join("") + more) || `<li class="note">Nessuno.</li>`;
     $("todayNote").innerHTML = state.company.cassetta
       ? `📬 Si aggiorna da solo ogni minuto.${AUTO.lastAt ? " Ultimo aggiornamento: " + esc(new Date(AUTO.lastAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })) + "." : ""}`
-      : `Si aggiorna quando arrivano i report. Per vederlo <b>in tempo reale</b> accendi "📬 Ricevi tutto in automatico" in Impostazioni.`;
+      : "";
     card.classList.remove("hidden");
   }
   window.__cartellinoToday = () => renderToday(); // test automatici
@@ -7115,7 +7160,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     const c = state.company || {};
     const anyStaff = Object.values(people()).some((v) => v && v.invito && !v.eliminato);
     return [
-      { id: "folder", done: !!(FOLDER && FOLDER.ok), t: "📁 Collega la cartella dei dati (mai più dati persi)", b: "Collega" },
+      { id: "folder", done: !!(FOLDER && FOLDER.ok) || !!(typeof SAFE !== "undefined" && SAFE.savedAt), t: "📁 Collega la cartella dei dati (mai più dati persi)", b: "Collega" },
       { id: "sos", done: !!c.recupero, t: "🆘 Stampa il foglio di emergenza (password persa)", b: "Crealo" },
       { id: "sheet", done: !!c.cartelloStampato, t: "🖨️ Stampa il cartello \"TIMBRA QUI\" e appendilo", b: "🖨️ Stampa" },
       { id: "staff", done: anyStaff, t: "👷 Crea il primo dipendente e mandagli l'invito", b: "Crea" },
@@ -7519,7 +7564,7 @@ Digital Valut non ne ha una copia.</p>
     if (!el || !state.company) return;
     $("folderCard").classList.remove("hidden");
     $("folderReconnect").classList.toggle("hidden", !FOLDER.needPermission);
-    const showWarn = !!state.key && !FOLDER.ok && startDone();
+    const showWarn = !!state.key && !FOLDER.ok && !SAFE.savedAt && startDone(); // con la cassaforte online i dati sono già al sicuro
     renderStart();
     $("folderWarn").classList.toggle("hidden", !showWarn);
     if (!$("safeState")) el.insertAdjacentHTML("afterend", `<p id="safeState" style="margin:6px 0"></p>`);
@@ -7954,6 +7999,7 @@ Digital Valut non ne ha una copia.</p>
   show();
   checkLicense();
   checkAreaUpdate();
+  try { regButton(); } catch { /* niente */ }
 })();
 </script>
 </body>
