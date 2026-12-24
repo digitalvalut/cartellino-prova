@@ -224,6 +224,11 @@
   .outbox h3 { margin: 0 0 8px; font-size: 17px; }
   .madeby { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 28px; color: var(--ink2); font-size: 13px; }
   .madeby img { width: 34px; height: 34px; }
+  .reglist { list-style: none; padding: 0; margin: 4px 0 10px; }
+  .reglist li { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  .reglist li.red { color: var(--bad, #b91c1c); font-weight: 700; }
+  .reglist .t { display: inline-block; min-width: 132px; color: var(--ink2); font-weight: 400; }
+  .regbox h3 { font-size: 17px; margin: 14px 0 4px; }
   .cartlogo { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .cartlogo img { width: 72px; height: 72px; border-radius: 16px; }
   .cartlogo b { font-size: 20px; letter-spacing: .3px; }
@@ -444,6 +449,7 @@
     <div class="bignums" id="todayCount"></div>
     <div id="todayMezzi"></div>
     <div id="todoBox"></div>
+    <p class="note" style="margin:6px 2px 0">📒 Ogni decisione resta scritta nel <b>Registro</b> (Mese → 📒 Registro), per sempre.</p>
     <h3 id="peopleTitle" style="margin:16px 0 0;font-size:17px">👷 Le persone</h3>
     <ul id="todayList"></ul>
     <p class="note" id="todayNote" style="margin:8px 0 0"></p>
@@ -616,7 +622,7 @@
           <option value="oggi">Solo le timbrature di oggi</option>
           <option value="niente">Niente: solo la conferma quando timbra</option>
         </select></label>
-      <label class="note" style="display:block;margin-top:8px"><input type="checkbox" id="optNoFerie"> 🏖️ <b>Togli ferie e permessi</b> dal telefono: solo timbrature</label>
+      <label class="note" style="display:block;margin-top:8px"><input type="checkbox" id="optNoFerie"> 🏖️ <b>Togli TUTTE le richieste dal telefono</b> (ferie, permessi, malattia, 104): l'operaio timbra e basta</label>
       <p class="note" style="margin:4px 0 0">Timbra sempre senza sbagliare. Con "Solo oggi" o "Niente" le ore le hai solo tu e su Android le foto dello schermo sono bloccate.</p>
       <p class="note" id="storicoStato" style="margin:4px 0 0;min-height:1.2em"></p>
       <h3 style="font-size:16px;margin:14px 0 2px">🧮 I conti</h3>
@@ -634,7 +640,8 @@
       <details id="otherFormats" style="display:inline-block"><summary class="note" style="cursor:pointer">▸ Altri formati</summary>
       <button class="btn-small" id="xlsxBtn">📊 Scarica Excel</button>
       <button class="btn-small" id="payBtn" title="Da importare nel programma paghe del consulente (Buffetti, Zucchetti, TeamSystem...)">📄 File per programma paghe</button>
-      <button class="btn-small" id="pdfBtn">📄 PDF</button></details>
+      </details>
+      <button class="btn-small" id="pdfBtn">🖨️ Stampa il mese</button>
     </div>
     <details class="noprint" id="notesBox" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 14px">
       <summary style="cursor:pointer;font-weight:800">✍️ Note per il consulente <span id="notesCount" class="note"></span></summary>
@@ -656,6 +663,7 @@
       <button data-tab="detail">Giorno per giorno</button>
       <button data-tab="leaves">Richieste</button>
       <button data-tab="mezzi" class="hidden" id="tabMezzi">🚚 Mezzi</button>
+      <button data-tab="registro" id="tabRegistro">📒 Registro</button>
       <button data-tab="checks" class="hidden">⚠️ Controlli</button>
       <button data-tab="people">Dipendenti</button>
     </div>
@@ -667,6 +675,7 @@
     <div class="panel hidden" data-panel="leaves"><div class="tablewrap"><table id="tLeaves"></table></div>
       <p class="note">Le note sulla malattia sono dati sanitari: mostrale solo a chi gestisce il personale.</p></div>
     <div class="panel hidden" data-panel="mezzi"><div id="mezziBox"></div></div>
+    <div class="panel hidden" data-panel="registro"><div id="registroBox"></div></div>
     <div class="panel hidden" data-panel="checks"><div id="checks"></div></div>
     <div class="panel hidden" data-panel="people"><h3 style="font-size:17px;margin:18px 0 8px">👷 Gestisci i dipendenti</h3><div class="tablewrap"><table id="tPeople"></table></div>
       <p class="note">"Cambia mansione" e "Non lavora più qui" preparano un messaggio firmato da mandare al telefono del dipendente.</p></div>
@@ -4197,11 +4206,20 @@ var qrcode = function() {
    * Dalla "porta" (intestazione in chiaro del file dei dati) alla chiave dell'azienda, con:
    * la password iniziale, la password nuova (dopo un recupero) oppure il codice del foglio di emergenza.
    */
+  /** Foglio di emergenza: valgono TUTTI quelli creati (24/12/2026: farne uno nuovo non annulla quello del datore). */
+  async function unwrapAnyRecovery(azienda, code) {
+    const list = [azienda && azienda.recupero, ...((azienda && Array.isArray(azienda.recuperiVecchi)) ? azienda.recuperiVecchi : [])].filter(Boolean);
+    if (!list.length) throw new Error("Non c'è nessun foglio di emergenza per questi dati.");
+    let last = null;
+    for (const r of list) { try { return await unwrapCompanyKey(r, code); } catch (e) { last = e; } }
+    throw last || new Error("Codice del foglio di emergenza sbagliato.");
+  }
+
   async function keyFromDoor(azienda, companyCode, secret) {
     if (!azienda || !/^04[0-9a-f]{128}$/.test(String(azienda.publicKeyHex))) throw new Error("Dati non validi.");
     try { const k = await deriveCompanyKey(companyCode, secret); if (k.publicKeyHex === azienda.publicKeyHex) return { key: k, via: "password" }; } catch { /* non e' la password iniziale */ }
     if (azienda.avvolta) { try { return { key: await unwrapCompanyKey(azienda.avvolta, secret), via: "password" }; } catch { /* no */ } }
-    if (azienda.recupero && normRecovery(secret).length >= 25) { try { return { key: await unwrapCompanyKey(azienda.recupero, secret), via: "recupero" }; } catch { /* no */ } }
+    if (normRecovery(secret).length >= 25) { try { return { key: await unwrapAnyRecovery(azienda, secret), via: "recupero" }; } catch { /* no */ } }
     throw new Error("Password sbagliata (o codice del foglio di emergenza sbagliato).");
   }
 
@@ -4285,7 +4303,7 @@ var qrcode = function() {
     return JSON.stringify({
       format: VAULT_FORMAT, v: 1, savedAt: new Date().toISOString(),
       azienda: { name: String(company.name || ""), code: String(company.code || ""), color: String(company.color || ""), publicKeyHex: companyKey.publicKeyHex,
-        recupero: company.recupero || null, avvolta: company.avvolta || null },
+        recupero: company.recupero || null, recuperiVecchi: Array.isArray(company.recuperiVecchi) ? company.recuperiVecchi.slice(-20) : [], avvolta: company.avvolta || null },
       iv: bytesToHex(iv), ct: bytesToHex(ct),
     });
   }
@@ -4602,6 +4620,7 @@ var qrcode = function() {
     safeSaveRequest,
     safeOpenRequest,
     keyFromDoor,
+    unwrapAnyRecovery,
     deviceBox,
     sealForDevice,
     GEO_TEXT,
@@ -4677,7 +4696,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612231520"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612241306"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4836,7 +4855,7 @@ var qrcode = function() {
         const sosCode = $("setupSos").value.trim();
         if (sosCode) {
           // password persa: si riapre con il foglio di emergenza e la password scritta sopra diventa quella nuova
-          try { useKey = await L.unwrapCompanyKey(PENDING.folder.header.recupero, sosCode); } catch (e2) { return err(e2.message || "Codice di recupero sbagliato."); }
+          try { useKey = await L.unwrapAnyRecovery(PENDING.folder.header, sosCode); } catch (e2) { return err(e2.message || "Codice di recupero sbagliato."); }
           newWrap = await L.wrapCompanyKey(useKey, pwd, "password");
         } else if (key.publicKeyHex !== PENDING.folder.header.publicKeyHex) {
           useKey = await openWithPassword({ ...PENDING.folder.header, code }, pwd);
@@ -5377,6 +5396,7 @@ var qrcode = function() {
     state.shifts = buildAllShifts();
     const m = state.month, d = state.data;
     try { renderVehicles(m); } catch { /* niente */ }
+    try { renderRegistro(m); } catch { /* niente */ }
     const shifts = state.shifts.filter((s) => s.date.startsWith(m));
     const summary = L.monthlySummary(state.shifts, countedLeaves(), m, rules(), state.permits);
     const leaves = d.leaves.filter((l) => L.leaveDaysInMonth(l.startDate, l.endDate, m) > 0);
@@ -5446,6 +5466,44 @@ var qrcode = function() {
   const DEC_STORE = "cartellino.decisioni";
   const PEOPLE_STORE = "cartellino.dipendenti";
   const loadJson = (k) => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch { return {}; } };
+  // ---------------------------------------------------------- REGISTRO (24/12/2026, voluto dal proprietario)
+  // Ogni decisione presa nell'Area resta scritta PER SEMPRE: si aggiunge, non si cancella (unendo i computer le righe si
+  // sommano, mai tolte) e va nella cassaforte online. Il datore la guarda quando vuole: controlla, non esegue.
+  const LOG_STORE = "cartellino.registro";
+  function registro() { try { const v = JSON.parse(localStorage.getItem(LOG_STORE) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
+  function logAdd(txt, opt) {
+    try {
+      const o = opt || {}, b = new Uint8Array(6);
+      crypto.getRandomValues(b);
+      const l = registro();
+      l.push({ id: L.bytesToHex(b), t: new Date().toISOString(), txt: String(txt).replace(/\s+/g, " ").slice(0, 300), red: !!o.red, cf: o.cf || "" });
+      saveJson(LOG_STORE, l);
+    } catch { /* niente */ }
+  }
+  /** Uscita dimenticata "gonfiata": con quell'uscita la giornata supera l'orario di oltre 1 ora (da guardare). */
+  function tooLong(c) {
+    try {
+      const day = L.romeDate(c.time), t = Date.parse(c.time);
+      const ins = state.data.attendances.filter((a) => a.cf === c.cf && a.type === "ENTRATA" && L.romeDate(a.timestamp) === day && Date.parse(a.timestamp) < t);
+      if (!ins.length) return false;
+      const first = Math.min(...ins.map((a) => Date.parse(a.timestamp)));
+      const ore = Number((people()[c.cf] || {}).oreGiorno) || L.normalizeRules(loadJson("cartellino.orario")).oreGiorno || 8;
+      return (t - first) / 60000 > ore * 60 + 60;
+    } catch { return false; }
+  }
+  const whoOf = (cf) => { const pv = people()[cf]; return (state.data && state.data.names.get(cf)) || (pv && pv.invito ? `${pv.invito.cognome} ${pv.invito.nome}` : cf || ""); };
+  const plain = (h) => String(h || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+  const logLine = (x) => `<li class="${x.red ? "red" : ""}"><span class="t">${esc(fmtDate(L.romeDate(x.t)))} ${esc(L.romeTime(x.t))}</span> ${x.red ? "🔴 " : ""}${esc(x.txt)}</li>`;
+  function renderRegistro(m) {
+    const all = registro().filter((x) => x && x.t && L.romeDate(x.t).startsWith(m)).sort((a, b) => b.t.localeCompare(a.t));
+    const red = all.filter((x) => x.red);
+    $("registroBox").innerHTML = `<div class="regbox"><div class="row" style="align-items:center"><p class="note" style="margin:0;flex:1">Tutte le decisioni di ${esc(monthLabel(m))}, con giorno e ora. Non si cancellano.</p>
+      <button class="btn-small" id="regPrint">🖨️ Stampa il mese (tutto)</button></div>`
+      + (red.length ? `<h3>🔴 Da guardare (${red.length})</h3><ul class="reglist">${red.map(logLine).join("")}</ul>` : "")
+      + `<h3>📒 Tutte (${all.length})</h3>${all.length ? `<ul class="reglist">${all.map(logLine).join("")}</ul>` : '<p class="note">Nessuna decisione in questo mese.</p>'}</div>`;
+    $("regPrint").onclick = () => $("pdfBtn").click(); // UN solo pulsante: tutto il mese insieme
+  }
+  window.__cartellinoRegistro = () => registro(); // test automatici
   const saveJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* il browser non salva */ } scheduleVault(); };
   const decisions = () => loadJson(DEC_STORE);
   /** Uscite che il datore ha detto "per lavoro" (o "no"): { "cf|idUscita": "SERVIZIO" | "NO" } (salvate con le decisioni). */
@@ -5633,6 +5691,7 @@ var qrcode = function() {
         const dd = decisions(), at = new Date().toISOString();
         for (const x of state.mcItems || []) if (x.group === id && x.seen) dd["visto:" + x.seen] = { esito: "VISTO", at };
         saveJson(DEC_STORE, dd);
+        logAdd(`👍 "Ho visto tutti": ${n} avvisi chiusi`, { red: true });
         state.mcGroup = "";
         safeRender();
         return;
@@ -5641,6 +5700,7 @@ var qrcode = function() {
         const dd = decisions();
         dd["visto:" + id] = { esito: "VISTO", at: new Date().toISOString() };
         saveJson(DEC_STORE, dd);
+        { const it = (state.mcItems || []).find((x) => x.seen === id); logAdd(`👍 "Ho visto": ${it ? plain(it.text) : "avviso chiuso"}`, { red: true, cf: it && it.cf }); }
         safeRender();
         return;
       }
@@ -5659,6 +5719,7 @@ var qrcode = function() {
         const dd = decisions();
         dd["visto:" + id] = { esito: "CORRETTO", at: new Date().toISOString() };
         saveJson(DEC_STORE, dd);
+        logAdd(`✍️ Turno scritto a mano: ${whoOf(cf)} il ${fmtDate(b.dataset.date)} ${tin}–${tout} (${act === "fixout" ? "uscita" : "entrata"} non timbrata)`, { red: true, cf });
         safeRender();
         return;
       }
@@ -5667,6 +5728,7 @@ var qrcode = function() {
         if (act === "phone-ok") phoneAuthorize(cf, id, b.dataset.first || "");
         else if (!confirm(`Bloccare questo telefono di ${who}? Le sue timbrature da quel telefono non conteranno (restano visibili nei Controlli). Potrai sbloccarlo dalla sua cartella.`)) return;
         else phoneBlock(cf, id);
+        logAdd(act === "phone-ok" ? `📱 Autorizzato un telefono NUOVO per ${who}` : `🚫 Bloccato un telefono di ${who}`, { red: act === "phone-ok", cf });
         await recompute();
         if (act === "phone-ok") { await phoneNotify(cf, id, true); if (before && before !== id) await phoneNotify(cf, before, false); }
         else await phoneNotify(cf, id, false);
@@ -5674,14 +5736,15 @@ var qrcode = function() {
       }
       if (act === "svc-all" || act === "corr-all") {
         const dd = decisions(), at = new Date().toISOString();
-        if (act === "svc-all") for (const c of serviceAsks()) dd["motivo:" + c.key] = { esito: "SERVIZIO", at };
-        else for (const c of state.data.corrections.filter((x) => x.valid && x.tipo === "USCITA" && !dd[x.id] && !(people()[x.cf] && people()[x.cf].nascosto))) dd[c.id] = { esito: "ACCETTATA", at };
+        if (act === "svc-all") for (const c of serviceAsks()) { dd["motivo:" + c.key] = { esito: "SERVIZIO", at }; logAdd(`🧾 "Sì a tutti": ${whoOf(c.cf)} il ${fmtDate(c.date)} ${c.outPlace} ${c.outTime} → ${c.inPlace} ${c.inTime} contato come lavoro`, { cf: c.cf }); }
+        else for (const c of state.data.corrections.filter((x) => x.valid && x.tipo === "USCITA" && !dd[x.id] && !(people()[x.cf] && people()[x.cf].nascosto))) { dd[c.id] = { esito: "ACCETTATA", at }; logAdd(`🕐 "Accetta tutte": uscita dimenticata di ${whoOf(c.cf)} il ${fmtDate(L.romeDate(c.time))} alle ${L.romeTime(c.time)} ACCETTATA${tooLong(c) ? " — giornata più lunga dell'orario di oltre 1 ora" : ""}`, { cf: c.cf, red: tooLong(c) }); }
         saveJson(DEC_STORE, dd);
         state.todoOpen = "";
         safeRender();
         return;
       }
       if (act === "svc-yes" || act === "svc-no") {
+        { const c = serviceAsks().find((x) => x.key === id); logAdd(`🧾 ${who}${c ? ` il ${fmtDate(c.date)} ${c.outPlace} ${c.outTime} → ${c.inPlace} ${c.inTime}` : ""}: ${act === "svc-yes" ? "contato come lavoro" : "NON contato come lavoro"}`, { cf }); }
         const dd = decisions();
         dd["motivo:" + id] = { esito: act === "svc-yes" ? "SERVIZIO" : "NO", at: new Date().toISOString() };
         saveJson(DEC_STORE, dd);
@@ -5692,6 +5755,7 @@ var qrcode = function() {
         const dd = decisions();
         dd[id] = { esito: act === "corr-ok" ? "ACCETTATA" : "RIFIUTATA", at: new Date().toISOString() };
         saveJson(DEC_STORE, dd);
+        { const c = state.data.corrections.find((x) => x.id === id); logAdd(`🕐 Uscita dimenticata di ${who}${c ? ` il ${fmtDate(L.romeDate(c.time))} alle ${L.romeTime(c.time)}` : ""}: ${act === "corr-ok" ? "ACCETTATA" : "RIFIUTATA"}${act === "corr-ok" && c && tooLong(c) ? " — giornata più lunga dell'orario di oltre 1 ora" : ""}`, { cf, red: act === "corr-ok" && !!c && tooLong(c) }); }
         safeRender();
         return;
       }
@@ -5702,6 +5766,7 @@ var qrcode = function() {
         const etichetta = lv ? `${LEAVE_LABEL[lv.type] || lv.type} dal ${fmtDate(lv.startDate)} al ${fmtDate(lv.endDate)}` : "richiesta";
         queueReply(cf, { k: "ferie", richiesta: id, esito, ...(nota ? { nota } : {}), etichetta });
         const d = decisions(); d[id] = { esito, at: new Date().toISOString(), sent: false }; saveJson(DEC_STORE, d);
+        logAdd(`🏖️ ${etichetta} di ${who}: ${esito}${nota ? ` («${nota}»)` : ""}`, { cf });
         safeRender();
         if (state.company.cassetta) await sendQueued(cf);
       } else if (act === "resend") {
@@ -5713,17 +5778,20 @@ var qrcode = function() {
         if (nuova.length < 2 || nuova.length > 60) { showError("La mansione deve avere da 2 a 60 caratteri."); return; }
         queueReply(cf, { k: "mansione", mansione: nuova });
         const p = people(); p[cf] = { ...(p[cf] || {}), mansione: nuova, mansioneAt: new Date().toISOString() }; saveJson(PEOPLE_STORE, p);
+        logAdd(`🔧 Mansione di ${who} cambiata in "${nuova}"`, { cf });
         safeRender();
         if (state.company.cassetta) await sendQueued(cf);
       } else if (act === "left") {
         if (!confirm(`${who} non lavora più in azienda? Il suo telefono non potrà più timbrare (potrà solo mandare l'ultimo report).`)) return;
         queueReply(cf, { k: "uscito" });
         const p = people(); p[cf] = { ...(p[cf] || {}), uscito: new Date().toISOString() }; saveJson(PEOPLE_STORE, p);
+        logAdd(`🚪 ${who}: "Non lavora più qui"`, { red: true, cf });
         safeRender();
         if (state.company.cassetta) await sendQueued(cf);
       } else if (act === "hide" || act === "unhide") {
         if (act === "hide" && !confirm(`Togliere ${who} dall'elenco? I suoi dati restano negli archivi e potrai rimetterlo quando vuoi.`)) return;
         const p = people(); p[cf] = { ...(p[cf] || {}), nascosto: act === "hide" }; saveJson(PEOPLE_STORE, p);
+        logAdd(act === "hide" ? `🙈 ${who} tolto dall'elenco` : `👁️ ${who} rimesso nell'elenco`, { cf });
         safeRender();
       } else if (act === "send") {
         await sendQueued(cf);
@@ -5923,6 +5991,7 @@ var qrcode = function() {
       $("gpsLegal").classList.remove("hidden");
     } else {
       delete state.company.gps;
+      logAdd("📍 Controllo posizione SPENTO", { red: true });
       save(state.company);
       ensureSede().then(renderSheet);
     }
@@ -5931,6 +6000,7 @@ var qrcode = function() {
     $("placeError").textContent = "";
     state.company.gps = { at: new Date().toISOString() };
     save(state.company);
+    logAdd("📍 Controllo posizione ACCESO", { red: true });
     ensureSede().then(renderSheet);
   };
   $("placeType").onchange = () => {
@@ -6126,6 +6196,7 @@ var qrcode = function() {
       } else if (b.dataset.place === "del") {
         if (!confirm(`Eliminare il luogo "${p.nome}"? Il suo QR non sarà più riconosciuto come luogo dell'azienda.`)) return;
         savePlaces(list.filter((x) => x.id !== p.id));
+        logAdd(`🗑️ Eliminato il luogo/mezzo "${p.nome}" (il suo QR non vale più)`, { red: true });
         renderPlaces();
         if (state.data) safeRender();
       }
@@ -6205,6 +6276,17 @@ ${rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.cf)}</td><td class="n"
 <tr class="tot"><td colspan="3">Totale</td><td class="n">${L.formatMinutes(tot)}</td><td class="n">${L.formatMinutes(rows.reduce((s, r) => s + r.ord, 0))}</td><td class="n">${L.formatMinutes(rows.reduce((s, r) => s + r.str, 0))}</td><td class="n">${L.formatMinutes(rows.reduce((s, r) => s + r.fest, 0))}</td><td colspan="5"></td></tr></table>
 <h2>Assenze del mese</h2>${leaves.length ? `<table><tr><th>Dipendente</th><th>Tipo</th><th>Dal</th><th>Al</th><th>Giorni nel mese</th><th>Decisione</th></tr>
 ${leaves.map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(LEAVE_LABEL[l.type] || l.type)}</td><td>${fmtDate(l.startDate)}</td><td>${fmtDate(l.endDate)}</td><td class="n">${L.leaveDaysInMonth(l.startDate, l.endDate, m)}</td><td>${dec[l.id] ? (dec[l.id].esito === "APPROVATA" ? "Approvata" : "Rifiutata") : "In attesa"}</td></tr>`).join("")}</table>` : "<p>Nessuna assenza.</p>"}
+${(() => {
+  const an = (state.mcItems || []).map((x) => plain(x.text)).filter(Boolean);
+  const uses = L.vehicleUses(d.vehicleLogs || []).filter((u) => u.date.startsWith(m));
+  const by = new Map();
+  for (const u of uses) { if (!by.has(u.mezzo.id)) by.set(u.mezzo.id, { nome: u.mezzo.nome, km: 0, n: 0, chi: new Set() }); const g = by.get(u.mezzo.id); g.n++; g.km += u.km || 0; g.chi.add(u.name || whoOf(u.cf)); }
+  const reg = registro().filter((x) => x && x.t && L.romeDate(x.t).startsWith(m)).sort((a, b) => a.t.localeCompare(b.t));
+  const line = (x) => `<tr${x.red ? ' style="color:#b91c1c;font-weight:700"' : ""}><td style="white-space:nowrap">${esc(fmtDate(L.romeDate(x.t)))} ${esc(L.romeTime(x.t))}</td><td>${x.red ? "🔴 " : ""}${esc(x.txt)}</td></tr>`;
+  return `<h2>⚠️ Da controllare (${an.length})</h2>${an.length ? `<table>${an.map((t) => `<tr><td>${esc(t)}</td></tr>`).join("")}</table>` : "<p>Niente da controllare.</p>"}`
+    + (by.size ? `<h2>🚚 Mezzi</h2><table><tr><th>Mezzo</th><th>Usi</th><th>Km</th><th>Chi l'ha usato</th></tr>${[...by.values()].map((g) => `<tr><td>${esc(g.nome)}</td><td class="n">${g.n}</td><td class="n">${g.km}</td><td>${esc([...g.chi].join(", "))}</td></tr>`).join("")}</table>` : "")
+    + `<h2>📒 Registro delle decisioni (${reg.length})</h2>${reg.length ? `<table>${reg.map(line).join("")}</table>` : "<p>Nessuna decisione in questo mese.</p>"}`;
+})()}
 <p style="font-size:11px;color:#475569;margin-top:14px">Ore (h:mm) calcolate su turni completi (ENTRATA + USCITA) con firma digitale valida. Ordinarie fino a ${esc(String(rules().oreGiorno).replace(".", ","))} ore al giorno, poi straordinario; ${rules().sabato ? "" : "sabato = straordinario; "}domeniche e feste = festive; notturne (22-6) già comprese. Le assenze rifiutate non contano. Le note sulla malattia non sono riportate (dati sanitari).</p>
 <div class="foot"><img src="${logo}" alt=""><span>Cartellino · realizzato da Associazione Digital Valut · C.F. 90036980846</span></div>
 <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`;
@@ -6624,6 +6706,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Dati della ditta": la 
       ${shifts.length ? `<div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Ore</th><th>Luogo</th><th></th></tr></thead><tbody>${shifts.map((x) => `<tr class="${x.anomaly ? "anom" : ""}"><td>${esc(fmtDate(x.date))}</td><td>${esc(x.in || "—")}</td><td>${esc(x.out || "—")}</td><td>${x.minutes != null ? fm(x.minutes) : ""}</td><td>${x.route ? placeCell(x) : esc(x.place || "")}${outWhy(x)}${vehChips(x)}</td><td>${x.manual ? `<span class="pill warn">✍️ scritto da te</span>` : x.anomaly ? (isSeen(shiftKey(x)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(x.anomaly)}</span>`) : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna timbratura ancora.</p>`}
       ${allShifts > shifts.length ? `<p style="margin:6px 0 0"><button class="btn-small" data-pshowall="${esc(cf)}">📅 Mostra tutto (${Math.min(allShifts, 62)} turni)</button></p>` : ""}
       ${phoneLine(cf)}
+      ${(() => { const mine = registro().filter((x) => x.cf === cf).sort((a, b) => b.t.localeCompare(a.t)); return mine.length ? `<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:800">📒 Registro: decisioni su di lui (${mine.length})</summary><ul class="reglist">${mine.slice(0, 200).map(logLine).join("")}</ul></details>` : ""; })()}
       <h3>⚙️ Azioni</h3>
       <div class="acts">
         ${!v.senzaTelefono && !v.uscito && v.invito ? `<button class="btn-small" data-staff="resend" ${ids}>📨 Rimanda invito</button>` : ""}
@@ -7080,16 +7163,18 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     renderStart();
     const r = state.company && state.company.recupero;
     $("sosState").innerHTML = r && r.at
-      ? `<span class="ok">✅ Foglio creato il ${esc(new Date(r.at).toLocaleDateString("it-IT"))}.</span> <span class="note">Se lo perdi, creane uno nuovo: quello vecchio non vale più.</span>`
+      ? `<span class="ok">✅ Foglio creato il ${esc(new Date(r.at).toLocaleDateString("it-IT"))}.</span> <span class="note">Tienilo a casa, in un posto sicuro: vale per sempre.</span>`
       : `<span class="bad">⚠️ Non ancora creato: se perdi la password, i dati non si riaprono.</span>`;
   }
   $("sosBtn").onclick = async () => {
     if (!state.key) { showError("Scrivi prima la password."); return; }
-    if (state.company.recupero && !confirm("Esiste già un foglio di emergenza: crearne uno nuovo rende NON valido quello vecchio. Continuare?")) return;
+    if (state.company.recupero && !confirm("Esiste già un foglio di emergenza. Ne preparo un altro? (Anche quello vecchio continua a valere.)")) return;
     const code = L.newRecoveryCode();
     window.__cartellinoSos.lastCode = code;
+    if (state.company.recupero) state.company.recuperiVecchi = [...(state.company.recuperiVecchi || []), state.company.recupero].slice(-20);
     state.company.recupero = { ...(await L.wrapCompanyKey(state.key, code, "recupero")), at: new Date().toISOString() };
     save(state.company);
+    logAdd(state.company.recuperiVecchi && state.company.recuperiVecchi.length ? "🆘 Creato un ALTRO foglio di emergenza (anche i vecchi valgono)" : "🆘 Creato il foglio di emergenza", { red: true });
     renderSos();
     const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Foglio di emergenza - ${esc(state.company.name)}</title>
 <style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:30px;color:#0f172a}h1{margin:0 0 6px}.code{font:700 30px/1.5 Consolas,monospace;letter-spacing:2px;border:3px solid #0f172a;border-radius:14px;padding:18px;text-align:center;margin:22px 0}
@@ -7117,9 +7202,10 @@ Digital Valut non ne ha una copia.</p>
     if (pwd !== $("lostPwd2").value) return e("Le due password non sono uguali.");
     e("Controllo…");
     try {
-      const key = await L.unwrapCompanyKey(state.company.recupero, code);
+      const key = await L.unwrapAnyRecovery(state.company, code);
       state.company.avvolta = await L.wrapCompanyKey(key, pwd, "password");
       save(state.company);
+      logAdd("🆘 Entrati con il foglio di emergenza: scelta una password NUOVA", { red: true });
       state.key = key;
       for (const id of ["lostCode", "lostPwd", "lostPwd2"]) $(id).value = "";
       e("");
@@ -7164,7 +7250,7 @@ Digital Valut non ne ha una copia.</p>
     try { const fh = await dir.getFileHandle(name); return await (await fh.getFile()).text(); } catch { return null; }
   }
   function snapshot() {
-    return { company: state.company, luoghi: loadPlaces(), decisioni: decisions(), dipendenti: people(), dainviare: outbox(), orario: loadJson("cartellino.orario"), manuali: manuals(), noteConsulente: datoreNotes(), telefoni: loadJson(PHONE_STORE) };
+    return { company: state.company, luoghi: loadPlaces(), decisioni: decisions(), dipendenti: people(), dainviare: outbox(), orario: loadJson("cartellino.orario"), manuali: manuals(), noteConsulente: datoreNotes(), telefoni: loadJson(PHONE_STORE), registro: registro() };
   }
   const rawSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* il browser non salva */ } };
   /** Computer nuovo: tutto com'era nella cartella. */
@@ -7177,6 +7263,7 @@ Digital Valut non ne ha una copia.</p>
     rawSet("cartellino.manuali", Array.isArray(snap.manuali) ? snap.manuali : []);
     rawSet(NOTE_STORE, Array.isArray(snap.noteConsulente) ? snap.noteConsulente : []);
     rawSet(PHONE_STORE, snap.telefoni && typeof snap.telefoni === "object" ? snap.telefoni : {});
+    rawSet(LOG_STORE, Array.isArray(snap.registro) ? snap.registro : []);
   }
   /** Stesso computer: si unisce quello che è stato fatto altrove, senza perdere niente di quello che c'è qui. */
   function mergeSnapshot(snap) {
@@ -7215,7 +7302,16 @@ Digital Valut non ne ha una copia.</p>
       if (v && typeof v === "object" && (!ph[k] || String(v.at || "") > String(ph[k].at || ""))) ph[k] = v;
     }
     rawSet(PHONE_STORE, ph);
+    // registro: le righe si SOMMANO (mai tolte)
+    const reg = registro(), seenIds = new Set(reg.map((x) => x.id));
+    for (const x of Array.isArray(snap.registro) ? snap.registro : []) if (x && x.id && !seenIds.has(x.id)) { reg.push(x); seenIds.add(x.id); }
+    rawSet(LOG_STORE, reg.sort((a, b) => String(a.t).localeCompare(String(b.t))));
     if (snap.company && state.company) {
+      // fogli di emergenza: valgono TUTTI (anche quelli fatti su altri computer)
+      const all = [snap.company.recupero, ...(snap.company.recuperiVecchi || [])].filter(Boolean);
+      for (const r of all) if (r.ct !== (state.company.recupero || {}).ct && !(state.company.recuperiVecchi || []).some((x) => x.ct === r.ct)) {
+        if (!state.company.recupero) state.company.recupero = r; else state.company.recuperiVecchi = [...(state.company.recuperiVecchi || []), r].slice(-20);
+      }
       for (const k of ["soloInvitati", "gps", "soloQr"]) if (snap.company[k] && !state.company[k]) state.company[k] = snap.company[k];
       try { localStorage.setItem(STORE, JSON.stringify(state.company)); } catch { /* il browser non salva */ }
     }
@@ -7313,7 +7409,7 @@ Digital Valut non ne ha una copia.</p>
     restoreSnapshot(snap);
     const sc = snap.company || {};
     state.company = { ...sc, name: head.name || sc.name || code, code, color: sc.color || head.color || color, publicKeyHex: key.publicKeyHex, fingerprint: key.fingerprint,
-      appUrl: sc.appUrl || appUrl, recupero: head.recupero || sc.recupero || null, avvolta: head.avvolta || sc.avvolta || null };
+      appUrl: sc.appUrl || appUrl, recupero: head.recupero || sc.recupero || null, recuperiVecchi: head.recuperiVecchi || sc.recuperiVecchi || [], avvolta: head.avvolta || sc.avvolta || null };
     if (found.via === "recupero") state.company.avvolta = await L.wrapCompanyKey(key, newPwd, "password");
     state.key = key;
     SAFE.pulled = true;
@@ -7736,6 +7832,7 @@ Digital Valut non ne ha una copia.</p>
     const list = manuals();
     list.push({ id: L.bytesToHex(b), cf, date, in: tin, out: tout, motivo, at: new Date().toISOString() });
     saveJson(MAN_STORE, list);
+    logAdd(`➕ Ore scritte a mano: ${whoOf(cf)} il ${fmtDate(date)} ${tin}–${tout} («${motivo}»)`, { red: true, cf });
     $("manWhy").value = "";
     $("manError").innerHTML = `<span class="ok">✓ Aggiunto (${esc(date.split("-").reverse().join("/"))} ${esc(tin)}–${esc(tout)}).</span>`;
     await recompute();
@@ -7744,6 +7841,7 @@ Digital Valut non ne ha una copia.</p>
     const b = e.target.closest("[data-delman]");
     if (!b) return;
     if (!confirm("Togliere queste ore scritte a mano?")) return;
+    { const m = manuals().find((x) => x.id === b.dataset.delman); if (m) logAdd(`➖ Tolte le ore scritte a mano: ${whoOf(m.cf)} il ${fmtDate(m.date)} ${m.in}–${m.out}`, { red: true, cf: m.cf }); }
     saveJson(MAN_STORE, manuals().filter((m) => m.id !== b.dataset.delman));
     await recompute();
   });
@@ -7831,6 +7929,7 @@ Digital Valut non ne ha una copia.</p>
     if (!confirm(`Eliminare ${who}? Da adesso le sue timbrature NON contano più e il suo Cartellino si ferma appena apre il messaggio che ti preparo.`)) return;
     pe[cf] = { ...v, eliminato: true, uscito: v.uscito || new Date().toISOString() };
     saveJson(PEOPLE_STORE, pe);
+    logAdd(`❌ Dipendente ELIMINATO: ${who}`, { red: true, cf });
     renderStaff();
     if (state.key) {
       try {
