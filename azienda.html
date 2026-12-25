@@ -230,6 +230,18 @@
   .outbox h3 { margin: 0 0 8px; font-size: 17px; }
   .madeby { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 28px; color: var(--ink2); font-size: 13px; }
   .madeby img { width: 34px; height: 34px; }
+  .gfind { margin: 0 0 10px; } .gfind input { width: 100%; max-width: 520px; font-size: 17px; }
+  .pcal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 420px; margin: 6px 0 4px; }
+  .pcal div { text-align: center; padding: 6px 0; border-radius: 8px; font-size: 14px; background: #f1f5f9; }
+  .pcal .h { background: none; font-weight: 700; color: var(--ink2); font-size: 12px; }
+  .pcal .L { background: #bbf7d0; } .pcal .A { background: #fde68a; } .pcal .F { background: #bfdbfe; } .pcal .M { background: #fecaca; } .pcal .P { background: #e9d5ff; }
+  .pcal .x { background: none; } .pcal .t { outline: 2px solid #1e3a8a; }
+  .vnow { list-style: none; padding: 0; margin: 6px 0 10px; } .vnow li { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  .mfind { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }
+  .mfind input { flex: 1; min-width: 220px; max-width: 420px; font-size: 17px; }
+  .letters { display: flex; flex-wrap: wrap; gap: 4px; }
+  .letters button { min-width: 34px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card, #fff); font-weight: 700; cursor: pointer; }
+  .letters button.on { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
   .reglist { list-style: none; padding: 0; margin: 4px 0 10px; }
   .reglist li { padding: 6px 4px; border-bottom: 1px solid var(--line); }
   .reglist li.red { color: var(--bad, #b91c1c); font-weight: 700; }
@@ -307,6 +319,7 @@
   <a id="helpBtn" class="help" href="https://digitalvalut.github.io/cartellino/guida.pdf" target="_blank" rel="noopener" title="Apre la guida con le foto di ogni pagina (serve internet; la stessa guida è anche sul Desktop, cartella &quot;Cartellino - guida e fogli&quot;)"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span class="lbl">Aiuto</span></a>
 </nav>
 <main>
+  <div class="gfind noprint hidden" id="gFindBar"><input id="gFind" list="gFindList" type="search" placeholder="🔎 Cerca un operaio e apri la sua cartella" autocomplete="off"><datalist id="gFindList"></datalist></div>
   <div id="saveBar" class="hidden noprint"></div>
   <section class="card hidden" id="errorBox" role="alert" style="border-color:#fca5a5;background:#fef2f2">
     <h2 style="color:var(--bad)">C'è un problema</h2>
@@ -464,6 +477,7 @@
   <section class="card hidden noprint" id="todayCard">
     <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span id="todayTitle">Oggi</span></h2>
     <div class="bignums" id="todayCount"></div>
+    <div id="todayVeicoli"></div>
     <div id="todayMezzi"></div>
     <div id="todoBox"></div>
     <div class="row" style="align-items:center;margin:8px 2px 0"><button class="btn-small" id="regOpenBtn" data-regopen="1">📒 Registro</button>
@@ -493,6 +507,13 @@
 
   <section class="card hidden noprint" id="staffCard">
     <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>I tuoi dipendenti <span id="planInfo" class="note" style="font-weight:600"></span></h2>
+    <details id="bulkStaff" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0">
+    <summary style="cursor:pointer;font-weight:800;font-size:17px">📥 Aggiungi tanti dipendenti insieme (da Excel)</summary>
+    <p class="muted">In Excel seleziona le colonne <b>Cognome · Nome · Codice fiscale · Mansione</b> (una persona per riga), copia e incolla qui sotto.</p>
+    <textarea id="bulkText" rows="6" style="width:100%;font-family:Consolas,monospace" placeholder="Rossi&#9;Mario&#9;RSSMRA80A01H501U&#9;Muratore&#10;Bianchi&#9;Luca&#9;BNCLCU85M10F205H&#9;Autista"></textarea>
+    <div class="row" style="align-items:center;margin-top:6px"><button class="btn-small" id="bulkCheck" type="button">🔎 Controlla</button><button class="primary btn-small hidden" id="bulkAdd" type="button">➕ Aggiungi</button></div>
+    <div id="bulkResult" style="margin-top:6px"></div>
+    </details>
     <details id="addStaff" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0">
     <summary style="cursor:pointer;font-weight:800;font-size:17px">➕ Aggiungi un dipendente</summary>
     <p class="muted">Scrivi i dati e mandagli l'<b>invito</b> (WhatsApp o QR): lo tocca e Cartellino è già pronto, con i suoi dati.</p>
@@ -525,7 +546,9 @@
     <datalist id="taskList"><option>Operaio Edile</option><option>Capocantiere</option><option>Elettricista</option><option>Termoidraulico</option><option>Impiegato Amministrativo</option><option>Operatore Sanitario</option><option>Manovale</option></datalist>
     <p id="newError" class="bad" style="min-height:1.2em"></p>
     <input id="staffSearch" type="search" placeholder="🔍 Cerca un dipendente (nome o codice fiscale)" autocomplete="off" style="width:100%;max-width:520px;font-size:17px">
+    <div class="letters" id="staffLetters" style="margin:8px 0 0"></div>
     <div class="chips" id="staffFilters"></div>
+    <div class="row noprint" id="staffTools" style="align-items:center;margin:4px 0 8px"></div>
     <div class="tablewrap"><table id="tStaff"></table></div>
   </section>
 
@@ -575,6 +598,7 @@
       </details>
       <p class="note" id="placeMezzoNote">🚚 Hai mezzi? Crea anche il <b>Deposito</b>: l'autista timbra lì a inizio e fine giornata.</p>
       <p id="placeError" class="bad" style="min-height:1.2em"></p>
+      <div class="row" style="margin:4px 0"><button class="btn-small" type="button" id="printAllPlaces">🖨️ Stampa tutti i cartelli (uno per pagina)</button></div>
       <div class="tablewrap"><table id="tPlaces"></table></div>
       <div id="maintBox" class="hidden" style="border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0">
         <h3 style="font-size:16px;margin:0 0 4px">🔧 Scadenze di <span id="maintName"></span></h3>
@@ -680,22 +704,26 @@
       <ul id="notesList" style="margin:0;padding-left:18px"></ul>
     </details>
     <div class="stats" id="stats"></div>
+    <div class="mfind noprint" id="mFindBar">
+      <input id="mFind" type="search" placeholder="🔎 Cerca un operaio (nome)" autocomplete="off">
+      <div class="letters" id="mLetters"></div>
+    </div>
     <div class="tabs noprint" role="tablist">
       <button data-tab="dash" class="active">🏠 Cruscotto</button>
-      <button data-tab="summary">Riepilogo</button>
-      <button data-tab="detail">Giorno per giorno</button>
-      <button data-tab="leaves">Richieste</button>
+      <button data-tab="summary">👷 Ore del mese</button>
+      <button data-tab="leaves" id="tabLeaves">🗓️ Richieste</button>
       <button data-tab="mezzi" class="hidden" id="tabMezzi">🚚 Mezzi</button>
       <button data-tab="registro" id="tabRegistro">📒 Registro</button>
+      <button data-tab="detail">🗂️ Tutte le timbrature</button>
       <button data-tab="checks" class="hidden">⚠️ Controlli</button>
       <button data-tab="people">Dipendenti</button>
     </div>
     <div class="panel" data-panel="dash"><div id="dash"></div></div>
-    <div class="panel hidden" data-panel="summary"><div class="tablewrap"><table id="tSummary"></table></div>
+    <div class="panel hidden" data-panel="summary"><div id="mChips" class="noprint" style="margin:0 0 8px"></div><div class="tablewrap"><table id="tSummary"></table></div>
       <div id="calBox"></div>
       <p class="note">Ore dai turni completi (entrata + uscita) con firma valida. I dettagli per il consulente sono nel file Excel.</p></div>
     <div class="panel hidden" data-panel="detail"><div class="tablewrap"><table id="tDetail"></table></div></div>
-    <div class="panel hidden" data-panel="leaves"><div class="tablewrap"><table id="tLeaves"></table></div>
+    <div class="panel hidden" data-panel="leaves"><div class="tablewrap"><table id="tLeaves"></table></div><div id="leavesMore" class="noprint"></div>
       <p class="note">Le note sulla malattia sono dati sanitari: mostrale solo a chi gestisce il personale.</p></div>
     <div class="panel hidden" data-panel="mezzi"><div id="mezziBox"></div></div>
     <div class="panel hidden" data-panel="registro"><div id="registroBox"></div></div>
@@ -4719,7 +4747,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612241427"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612251518"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5427,6 +5455,19 @@ var qrcode = function() {
        <div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Chi</th><th>Preso</th><th>Lasciato</th><th class="num">Km</th></tr></thead><tbody>${g.list.map((u) =>
         `<tr${u.kmBad ? ' class="anom"' : ""}><td>${esc(fmtDate(u.date))}</td><td>${esc(u.name)}</td><td>${esc(u.from)}${u.kmStart != null ? ` <small>(${u.kmStart})</small>` : ""}</td><td>${u.to ? esc(u.to) + (u.kmEnd != null ? ` <small>(${u.kmEnd})</small>` : "") : "<small>non ancora lasciato</small>"}</td><td class="num">${u.km != null ? u.km : u.kmBad ? "⚠️" : ""}</td></tr>`).join("")}</tbody></table></div>`).join("");
   }
+  /** Ricerca del mese: nome scritto o lettera A-Z (vale per ore, richieste, registro e timbrature). */
+  function mPass(name) {
+    const q = String(($("mFind") && $("mFind").value) || "").trim().toLowerCase(), n = String(name || "").toLowerCase();
+    if (q && !n.includes(q)) return false;
+    if (state.mLetter && !n.startsWith(state.mLetter.toLowerCase())) return false;
+    return true;
+  }
+  function renderLetters(names) {
+    const set = new Set(names.map((n) => String(n || "").trim().charAt(0).toUpperCase()).filter((c) => /[A-ZÀ-Ý]/.test(c)));
+    $("mLetters").innerHTML = names.length > 12 ? [...set].sort().map((c) => `<button type="button" data-mletter="${c}" class="${state.mLetter === c ? "on" : ""}">${c}</button>`).join("")
+      + (state.mLetter ? ` <button type="button" data-mletter="">✕ Tutte</button>` : "") : "";
+    $("mFind").classList.toggle("hidden", names.length <= 3);
+  }
   function render() {
     state.shifts = buildAllShifts();
     const m = state.month, d = state.data;
@@ -5461,7 +5502,12 @@ var qrcode = function() {
     {
       const head = [{ t: "Dipendente" }, { t: "Giorni lavorati", num: 1 }, { t: "Ore lavorate", num: 1 }, { t: "di cui straordinari", num: 1 },
         { t: "Ferie (gg)", num: 1 }, { t: "Malattia (gg)", num: 1 }, { t: "Permessi (gg · ore)", num: 1 }, { t: "Ore confermate" }];
-      const rows = summary.map((r) => ({ cls: r.anomalies ? "anom" : "", cells: [`<b>${esc(r.name)}</b>${r.anomalies ? ` <span class="pill warn" title="turni da controllare">⚠️ ${r.anomalies}</span>` : ""}`, r.days, L.formatMinutes(r.minutes),
+      renderLetters(summary.map((r) => r.name));
+      const nWarn = summary.filter((r) => r.anomalies).length, nAbs = summary.filter((r) => r.ferie || r.malattia || r.sindacale || r.altri || r.perOre).length, mf = state.mFilter || "";
+      $("mChips").innerHTML = summary.length > 3 ? [["", "Tutti"], ["warn", `⚠️ Solo da sistemare (${nWarn})`], ["abs", `🏖️ Con assenze (${nAbs})`]]
+        .map(([k, t]) => `<button type="button" class="chip${mf === k ? " on" : ""}" data-mfilter="${k}">${t}</button>`).join(" ") : "";
+      const shown = summary.filter((r) => mPass(r.name) && (mf !== "warn" || r.anomalies) && (mf !== "abs" || r.ferie || r.malattia || r.sindacale || r.altri || r.perOre));
+      const rows = shown.map((r) => ({ cls: r.anomalies ? "anom" : "", cells: [`<a href="#" data-person="${esc(r.cf)}"><b>${esc(r.name)}</b></a>${r.anomalies ? ` <span class="pill warn" title="turni da controllare">⚠️ ${r.anomalies}</span>` : ""}`, r.days, L.formatMinutes(r.minutes),
         r.str ? `<b>${L.formatMinutes(r.str)}</b>` : "", r.ferie || "", r.malattia || "", [r.sindacale + r.altri || "", r.perOre ? L.formatMinutes(r.perOre) + " h" : ""].filter(Boolean).join(" · "), confirmCell(confirmOf(r.cf, m))] }));
       // semplicità: le colonne vuote per tutti (es. nessuna malattia nel mese) non si mostrano
       const keep = head.map((h, i) => i < 3 || rows.some((r) => String(r.cells[i] == null ? "" : r.cells[i]).replace(/<[^>]*>/g, "").trim() !== ""));
@@ -5470,16 +5516,22 @@ var qrcode = function() {
 
     table($("tDetail"),
       [{ t: "Data" }, { t: "Dipendente" }, { t: "Entrata" }, { t: "Uscita" }, { t: "Ore", num: 1 }, { t: "Mansione" }, { t: "Luogo" }, { t: "Note" }],
-      shifts.map((s) => ({ cls: s.anomaly ? "anom" : "", cells: [fmtDate(s.date), esc(s.name), esc(s.in), esc(s.out), L.formatMinutes(s.minutes), esc(s.task), placeCell(s) + outWhy(s) + vehChips(s),
+      shifts.filter((s) => mPass(s.name)).map((s) => ({ cls: s.anomaly ? "anom" : "", cells: [fmtDate(s.date), esc(s.name), esc(s.in), esc(s.out), L.formatMinutes(s.minutes), esc(s.task), placeCell(s) + outWhy(s) + vehChips(s),
         s.manual ? `<span class="pill warn">✍️ scritto dal datore${s.motivo ? ": " + esc(s.motivo) : ""}</span> <button class="btn-small" data-delman="${esc(s.manualId)}">Togli</button>`
-          : s.anomaly ? (isSeen(shiftKey(s)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(s.anomaly)}</span>`) : `<span class="pill ok">firma valida</span>`] })),
+          : s.anomaly ? (isSeen(shiftKey(s)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(s.anomaly)}</span>`) : ""] })),
       "Nessun turno in questo mese.");
 
     table($("tLeaves"),
       [{ t: "Dipendente" }, { t: "Tipo" }, { t: "Dal" }, { t: "Al" }, { t: "Giorni nel mese", num: 1 }, { t: "Note" }, { t: "Decisione" }],
-      leaves.map((l) => ({ cls: l.valid ? "" : "invalid", cells: [esc(l.name), esc(LEAVE_LABEL[l.type] || l.type), fmtDate(l.startDate), fmtDate(l.endDate),
+      (() => {
+        const dd = decisions(), mine = leaves.filter((l) => mPass(l.name));
+        const open = mine.filter((l) => l.valid && !dd[l.id]), done = mine.filter((l) => !(l.valid && !dd[l.id]));
+        $("tabLeaves").textContent = open.length ? `🗓️ Richieste · ${open.length} da decidere` : "🗓️ Richieste";
+        $("leavesMore").innerHTML = done.length && !state.leavesAll ? `<button type="button" class="btn-small" data-leavesall="1">Mostra le già decise (${done.length})</button>` : "";
+        return open.concat(state.leavesAll ? done : []);
+      })().map((l) => ({ cls: l.valid ? "" : "invalid", cells: [esc(l.name), esc(LEAVE_LABEL[l.type] || l.type), fmtDate(l.startDate), fmtDate(l.endDate),
         L.leaveDaysInMonth(l.startDate, l.endDate, m), esc(l.notes), l.valid ? decisionCell(l, true) : `<span class="pill bad">NON valida</span>`] })),
-      "Nessuna assenza in questo mese.");
+      decisions() && leaves.length ? "Nessuna richiesta da decidere. 👍" : "Nessuna richiesta in questo mese.");
 
     const who = (cf) => (d.names.get(cf) ? `${d.names.get(cf)} (${cf})` : cf);
     const reports = [...d.lastReport.entries()].map(([cf, at]) => `<li><b>${esc(who(cf))}</b>: ultimo report del ${esc(fmtDateTime(at))}</li>`).join("");
@@ -5534,7 +5586,7 @@ var qrcode = function() {
   const plain = (h) => String(h || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const logLine = (x) => `<li class="${x.red ? "red" : ""}"><span class="t">${esc(fmtDate(L.romeDate(x.t)))} ${esc(L.romeTime(x.t))}</span> ${x.red ? "🔴 " : ""}${esc(x.txt)}</li>`;
   function renderRegistro(m) {
-    const all = registro().filter((x) => x && x.t && L.romeDate(x.t).startsWith(m)).sort((a, b) => b.t.localeCompare(a.t));
+    const all = registro().filter((x) => x && x.t && L.romeDate(x.t).startsWith(m) && ((!$("mFind").value && !state.mLetter) || (x.cf && mPass(whoOf(x.cf))))).sort((a, b) => b.t.localeCompare(a.t));
     const red = all.filter((x) => x.red);
     $("registroBox").innerHTML = `<div class="regbox"><div class="row" style="align-items:center"><p class="note" style="margin:0;flex:1">Tutte le decisioni di ${esc(monthLabel(m))}, con giorno e ora. Non si cancellano.</p>
       <button class="btn-small" id="regPrint">🖨️ Stampa il mese (tutto)</button></div>`
@@ -6009,6 +6061,17 @@ var qrcode = function() {
   function renderTodayMezzi() {
     const box = $("todayMezzi"); if (!box) return;
     const rows = [];
+    // chi ha quale mezzo ADESSO (libretto di oggi), e quali sono fermi
+    const mezzi = loadPlaces().filter((p) => p.tipo === "mezzo");
+    if (mezzi.length) {
+      const today = romeToday(), last = new Map();
+      for (const l of ((state.data && state.data.vehicleLogs) || []).filter((x) => x.valid !== false && x.date === today).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)))) last.set(l.mezzo.id, l);
+      const busy = mezzi.filter((p) => last.get(p.id) && last.get(p.id).azione === "PRENDO");
+      $("todayVeicoli").innerHTML = (`<details class="vbox" style="margin:4px 0 8px"><summary style="cursor:pointer;font-weight:800">🚚 Mezzi oggi: ${busy.length} in uso · ${mezzi.length - busy.length} fermi</summary><ul class="vnow">${mezzi.map((p) => {
+        const l = last.get(p.id), inUse = l && l.azione === "PRENDO";
+        return `<li>${vehIcon(p.id)} <b>${esc(vehicleLabel(p).replace(/<[^>]*>/g, ""))}</b> — ${inUse ? `🟢 <a href="#" data-person="${esc(l.cf)}">${esc(whoOf(l.cf))}</a> dalle ${esc(l.time)}` : '<span class="note">⚪ fermo</span>'}</li>`;
+      }).join("")}</ul></details>`);
+    } else $("todayVeicoli").innerHTML = "";
     for (const p of loadPlaces()) for (const a of maintAlerts(p))
       rows.push(`<p class="${a.lvl}" style="margin:6px 0">🔧 ${vehicleLabel(p)}: ${esc(a.text)} <button class="btn-small" data-maintdone="${esc(p.id)}" data-mk="${a.k}">✅ Fatto</button></p>`);
     box.innerHTML = rows.join("");
@@ -6064,6 +6127,25 @@ var qrcode = function() {
       "Nessun luogo: aggiungi l'ufficio o il primo cantiere.");
   }
 
+  $("printAllPlaces").onclick = () => {
+    const list = loadPlaces().filter((p) => p.link);
+    if (!list.length) return;
+    const logo = (document.querySelector("#sheetStep3 .cartlogo") || {}).outerHTML || "";
+    const w = window.open("", "_blank");
+    if (!w) { showError("Il browser ha bloccato la finestra: consenti le finestre pop-up per questa pagina."); return; }
+    const pages = list.map((p) => {
+      const qr = qrcode(0, "M"); qr.addData(p.link); qr.make();
+      const name = p.tipo === "mezzo" ? (p.targa ? `${p.targa}${p.modello ? " · " + p.modello : ""}` : p.nome) : p.nome;
+      return `<section><p class="c">${esc(state.company.name)}</p><p class="t">📷 TIMBRA QUI</p><p class="p">${p.tipo === "mezzo" ? "🚚" : "📍"} ${esc(name)}</p>
+        <div class="qr">${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div>
+        <p class="h">Apri <b>Cartellino</b> → <b>TIMBRA</b> e inquadra questo cartello${p.tipo === "mezzo" ? " (prendi / lascia il mezzo)" : ""}</p>
+        <div class="f">${logo}<span>realizzato da Associazione Digital Valut</span></div></section>`;
+    });
+    w.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Cartelli - ${esc(state.company.name)}</title>
+<style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;color:#0f172a;text-align:center}section{page-break-after:always;padding:30px 20px}.c{font-size:22px;font-weight:800;margin:0}.t{font-size:44px;font-weight:900;margin:8px 0}.p{font-size:30px;font-weight:800;margin:0 0 14px}.qr{width:330px;height:330px;margin:0 auto}.qr svg{width:100%;height:100%}.h{font-size:20px}.f{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:#64748b;margin-top:16px}.f img{width:40px;height:40px;border-radius:10px}.f .cartlogo{display:flex;align-items:center;gap:6px}</style></head><body>${pages.join("")}
+<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`);
+    w.document.close();
+  };
   $("optGps").onchange = () => {
     if ($("optGps").checked) {
       $("optGps").checked = !!state.company.gps;
@@ -6731,6 +6813,48 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Dati della ditta": la 
     e.preventDefault();
     openPerson(a.dataset.person);
   });
+  /** Il mese di UNA persona a colpo d'occhio: verde lavorato, giallo da controllare, azzurro ferie, rosso malattia, viola permesso. */
+  /** Foglio presenze di UN operaio, da stampare o far firmare. */
+  function printPerson(cf, m) {
+    const name = personName(cf), c = state.company;
+    const sh = (state.shifts || []).filter((s) => s.cf === cf && s.date.startsWith(m)).sort((a, b) => (a.date + (a.in || "")).localeCompare(b.date + (b.in || "")));
+    const lv = state.data ? state.data.leaves.filter((l) => l.cf === cf && l.valid && L.leaveDaysInMonth(l.startDate, l.endDate, m) > 0) : [];
+    const tot = sh.reduce((n, s) => n + (s.minutes || 0), 0), days = new Set(sh.map((s) => s.date)).size;
+    const dec = decisions();
+    const w = window.open("", "_blank");
+    if (!w) { showError("Il browser ha bloccato la finestra: consenti le finestre pop-up per questa pagina."); return; }
+    w.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Presenze ${esc(name)} - ${esc(monthLabel(m))}</title>
+<style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;color:#0f172a;margin:28px}h1{margin:0;font-size:22px}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left}th{background:#f1f5f9}td.n{text-align:right}.tot td{font-weight:800}.firme{display:flex;gap:40px;margin-top:40px}.firme div{flex:1;border-top:1px solid #0f172a;padding-top:6px;font-size:13px}@media print{body{margin:12mm}}</style></head><body>
+<h1>Foglio presenze · ${esc(name)}</h1><p>${esc(c.name)} · <b>${esc(monthLabel(m))}</b> · ${days} giorni · ${L.formatMinutes(tot)} ore</p>
+<table><tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Ore</th><th>Luogo</th><th>Note</th></tr>
+${sh.map((s) => `<tr><td>${esc(fmtDate(s.date))}</td><td>${esc(s.in || "")}</td><td>${esc(s.out || "")}</td><td class="n">${L.formatMinutes(s.minutes || 0)}</td><td>${esc(s.place || "")}</td><td>${s.manual ? "scritto dal datore" : s.anomaly ? esc(s.anomaly) : ""}</td></tr>`).join("")}
+<tr class="tot"><td colspan="3">Totale</td><td class="n">${L.formatMinutes(tot)}</td><td colspan="2"></td></tr></table>
+${lv.length ? `<h3>Assenze</h3><table><tr><th>Tipo</th><th>Dal</th><th>Al</th><th>Decisione</th></tr>${lv.map((l) => `<tr><td>${esc(LEAVE_LABEL[l.type] || l.type)}</td><td>${fmtDate(l.startDate)}</td><td>${fmtDate(l.endDate)}</td><td>${dec[l.id] ? (dec[l.id].esito === "APPROVATA" ? "Approvata" : "Rifiutata") : "Da decidere"}</td></tr>`).join("")}</table>` : ""}
+<div class="firme"><div>Firma del dipendente</div><div>Firma del datore di lavoro</div></div>
+<p style="font-size:10px;color:#64748b;margin-top:24px">Cartellino · realizzato da Associazione Digital Valut</p>
+<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
+    w.document.close();
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-printperson]"); if (b) printPerson(b.dataset.printperson, romeToday().slice(0, 7)); });
+  function personCal(cf, m) {
+    const d = state.data;
+    if (!d) return "";
+    const dec = decisions(), today = romeToday();
+    const [yy, mm] = m.split("-").map(Number);
+    const nDays = new Date(yy, mm, 0).getDate(), first = (new Date(yy, mm - 1, 1).getDay() + 6) % 7;
+    const cells = ["L", "M", "M", "G", "V", "S", "D"].map((x) => `<div class="h">${x}</div>`);
+    for (let i = 0; i < first; i++) cells.push('<div class="x"></div>');
+    for (let g = 1; g <= nDays; g++) {
+      const day = `${m}-${String(g).padStart(2, "0")}`;
+      const lv = d.leaves.find((l) => l.cf === cf && l.valid && l.startDate <= day && l.endDate >= day && !(dec[l.id] && dec[l.id].esito === "RIFIUTATA"));
+      const sh = (state.shifts || []).filter((s) => s.cf === cf && s.date === day);
+      let c = "", tip = "";
+      if (lv) { c = lv.type === "FERIE" ? "F" : lv.type === "MALATTIA" ? "M" : "P"; tip = LEAVE_LABEL[lv.type] || lv.type; }
+      else if (sh.length) { c = sh.some((s) => s.anomaly) ? "A" : "L"; tip = sh.map((s) => `${s.in || "?"}–${s.out || "?"}`).join(", "); }
+      cells.push(`<div class="${c}${day === today ? " t" : ""}" title="${esc(tip)}">${g}</div>`);
+    }
+    return `<div class="pcal" aria-label="Calendario del mese">${cells.join("")}</div><div class="legend" style="margin:0 0 8px"><span style="--c:#bbf7d0">Lavorato</span><span style="--c:#fde68a">Da controllare</span><span style="--c:#bfdbfe">Ferie</span><span style="--c:#fecaca">Malattia</span><span style="--c:#e9d5ff">Permesso</span></div>`;
+  }
   function renderPerson() {
     const cf = state.personCf;
     if (!cf || !state.company) return;
@@ -6762,6 +6886,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Dati della ditta": la 
         <div style="flex:1"><p class="pname">${esc(name)}</p><div class="note">${esc(cf)}${task ? " · " + esc(task) : ""} · ${statePill}</div></div></div>
       <div class="ptoday ${st.cls}">${st.icon} <b>Oggi:</b> ${st.text}</div>
       <h3>📅 Questo mese</h3>
+      ${personCal(cf, month)}
       <div class="tiles">
         ${tile(fm(sum && sum.minutes), "ore lavorate")}
         ${tile(sum ? sum.days : 0, "giorni lavorati")}
@@ -6787,6 +6912,7 @@ Scrivi l'email del consulente in ⚙️ Impostazioni → "Dati della ditta": la 
       ${phoneLine(cf)}
       ${(() => { const mine = registro().filter((x) => x.cf === cf).sort((a, b) => b.t.localeCompare(a.t)); return mine.length ? `<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:800">📒 Registro: decisioni su di lui (${mine.length})</summary><ul class="reglist">${mine.slice(0, 200).map(logLine).join("")}</ul></details>` : ""; })()}
       <h3>⚙️ Azioni</h3>
+      <div class="acts" style="margin-bottom:6px"><button class="primary btn-small" data-printperson="${esc(cf)}">🖨️ Stampa il suo foglio presenze (${esc(monthLabel(month))})</button></div>
       <div class="acts">
         ${!v.senzaTelefono && !v.uscito && v.invito ? `<button class="btn-small" data-staff="resend" ${ids}>📨 Rimanda invito</button>` : ""}
         ${!v.uscito ? `<button class="btn-small" data-act="task" ${ids}>✏️ Cambia mansione</button>` : ""}
@@ -6810,6 +6936,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
   }
   window.__cartellinoPerson = (cf) => openPerson(cf); // test automatici
   $("staffSearch").addEventListener("input", () => renderStaff());
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-sletter]"); if (!b) return; state.staffLetter = state.staffLetter === b.dataset.sletter ? "" : b.dataset.sletter; renderStaff(); });
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-sendone]"); if (b) void sendToConsultant(b.dataset.sendone); });
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-sfilter]");
@@ -6904,6 +7031,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
   }
   function renderToday() {
     try { renderWelcome(); } catch { /* niente */ }
+    try { renderGlobalFind(); } catch { /* niente */ }
     const card = $("todayCard");
     if (!card || !state.company || !state.key) { if (card) card.classList.add("hidden"); return; }
     try { renderTodayMezzi(); } catch { /* niente */ }
@@ -6977,6 +7105,39 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     card.classList.remove("hidden");
   }
   window.__cartellinoToday = () => renderToday(); // test automatici
+  /** Ricerca unica: l'elenco dei nomi per il suggerimento, e il nome scelto apre la sua cartella. */
+  function staffNames() {
+    const pe = people(), out = new Map();
+    for (const [cf, v] of Object.entries(pe)) if (v && v.invito && !v.eliminato) out.set(cf, `${v.invito.cognome} ${v.invito.nome}`.trim());
+    if (state.data) for (const [cf, n] of state.data.names) if (!out.has(cf) && !(pe[cf] && pe[cf].eliminato)) out.set(cf, n);
+    return out;
+  }
+  function renderGlobalFind() {
+    const names = staffNames();
+    $("gFindBar").classList.toggle("hidden", !state.key || names.size <= 3);
+    $("gFindList").innerHTML = [...names.values()].sort((a, b) => a.localeCompare(b, "it")).map((n) => `<option value="${esc(n)}"></option>`).join("");
+  }
+  function goFind() {
+    const q = String($("gFind").value || "").trim().toLowerCase();
+    if (!q) return;
+    const hits = [...staffNames()].filter(([cf, n]) => n.toLowerCase() === q || cf.toLowerCase() === q);
+    const part = hits.length ? hits : [...staffNames()].filter(([, n]) => n.toLowerCase().includes(q));
+    if (part.length === 1) { $("gFind").value = ""; openPerson(part[0][0]); }
+    else { setView("dipendenti"); $("staffSearch").value = $("gFind").value; renderStaff(); }
+  }
+  $("gFind").addEventListener("change", goFind);
+  $("gFind").addEventListener("keydown", (e) => { if (e.key === "Enter") goFind(); });
+  // Mese: ricerca, lettere A-Z, filtri, richieste gia' decise
+  $("mFind").addEventListener("input", () => safeRender());
+  document.addEventListener("click", (e) => {
+    const l = e.target.closest("[data-mletter]"), f = e.target.closest("[data-mfilter]"), a = e.target.closest("[data-leavesall]");
+    if (!l && !f && !a) return;
+    if (l) state.mLetter = state.mLetter === l.dataset.mletter ? "" : l.dataset.mletter;
+    if (f) state.mFilter = f.dataset.mfilter;
+    if (a) state.leavesAll = true;
+    safeRender();
+  });
+  window.__cartellinoLeavesAll = () => { state.leavesAll = true; safeRender(); }; // test automatici
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-pgroup]");
     if (!b) return;
@@ -7791,7 +7952,15 @@ Digital Valut non ne ha una copia.</p>
     phoneFilter(d);
   }
 
+  function renderStaffTools() {
+    const n = notActive().length;
+    // 📱 chi ha l'app vecchia (il suo report non sa fare il libretto dei mezzi, arrivato con l'app 35)
+    const old = state.data && state.data.caps ? [...state.data.caps].filter(([cf, caps]) => !caps.has("libretto") && people()[cf] && !people()[cf].uscito && !people()[cf].eliminato).map(([cf]) => whoOf(cf)) : [];
+    $("staffTools").innerHTML = (n ? `<button class="btn-small" type="button" data-printinvites="1">🖨️ Stampa gli inviti di chi non ha ancora attivato (${n})</button>` : "")
+      + (old.length ? ` <span class="note" title="${esc(old.join(", "))}">📱 ${old.length} con l'app vecchia: <b>${esc(old.slice(0, 5).join(", "))}${old.length > 5 ? "…" : ""}</b> (devono aggiornarla)</span>` : "");
+  }
   function renderStaff() {
+    try { renderStaffTools(); } catch { /* niente */ }
     const pe = people();
     const active = new Set(state.data ? [...state.data.lastReport.keys()] : []);
     const rows = Object.entries(pe).filter(([, v]) => v.invito && !v.eliminato)
@@ -7812,9 +7981,14 @@ Digital Valut non ne ha una copia.</p>
       : "";
     $("staffSearch").classList.toggle("hidden", all.length <= 3);
     const q = String($("staffSearch").value || "").trim().toLowerCase();
+    // lettere A-Z (con tanti dipendenti): un tocco = solo i cognomi con quella lettera
+    const lettersSet = new Set(all.map(([, v]) => String(v.invito.cognome || "").trim().charAt(0).toUpperCase()).filter((c) => /[A-ZÀ-Ý]/.test(c)));
+    $("staffLetters").innerHTML = all.length > 12 ? [...lettersSet].sort().map((c) => `<button type="button" data-sletter="${c}" class="${state.staffLetter === c ? "on" : ""}">${c}</button>`).join("")
+      + (state.staffLetter ? ` <button type="button" data-sletter="">✕ Tutte</button>` : "") : "";
     const prevM = (() => { const t = romeToday(); return new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7); })();
     const pass = ([cf, v]) => {
       if (q && !`${v.invito.cognome} ${v.invito.nome} ${v.invito.nome} ${v.invito.cognome} ${cf}`.toLowerCase().includes(q)) return false;
+      if (state.staffLetter && !String(v.invito.cognome || "").toUpperCase().startsWith(state.staffLetter)) return false;
       if (!sf) return true;
       if (v.uscito || v.nascosto) return false;
       const k = personToday(cf, !!v.senzaTelefono).kind;
@@ -7953,6 +8127,71 @@ Digital Valut non ne ha una copia.</p>
     const link = L.inviteLink(state.company.appUrl || appUrl, signed);
     showSend(`Invito per ${v.invito.cognome} ${v.invito.nome}`, "Mandalo con WhatsApp (o fagli inquadrare il QR): lo tocca e Cartellino si attiva già con i suoi dati. Il link è solo per lui.", link);
   }
+  // ---------------------------------------------------------- TANTI DIPENDENTI INSIEME (incollati da Excel)
+  function bulkParse() {
+    const pe = people(), seen = new Set(), out = [];
+    for (const raw of String($("bulkText").value || "").split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      const c = line.split(/\t|;|,/).map((x) => x.trim());
+      // l'ordine delle colonne non deve importare: il codice fiscale si riconosce da solo
+      const cfIdx = c.findIndex((x) => /^[A-Za-z0-9]{16}$/.test(x.replace(/\s+/g, "")));
+      const cf = cfIdx >= 0 ? c[cfIdx].replace(/\s+/g, "").toUpperCase() : "";
+      const rest = c.filter((_, i) => i !== cfIdx);
+      const data = { cognome: rest[0] || "", nome: rest[1] || "", cf, mansione: rest[2] || "" };
+      let err = cf ? L.checkEmployee(data) : "Manca il codice fiscale.";
+      if (!err && seen.has(cf)) err = "Ripetuto nell'elenco.";
+      if (!err && pe[cf] && pe[cf].invito && !pe[cf].eliminato) err = "C'è già.";
+      if (cf) seen.add(cf);
+      out.push({ line, data, err });
+    }
+    return out;
+  }
+  $("bulkCheck").onclick = () => {
+    const rows = bulkParse(), ok = rows.filter((r) => !r.err);
+    const room = state.planMax ? Math.max(0, state.planMax - activeStaffCount()) : Infinity;
+    $("bulkResult").innerHTML = rows.length ? `<ul class="reglist">${rows.map((r) => `<li class="${r.err ? "red" : ""}">${r.err ? "❌" : "✅"} ${esc(L.normalizeName(r.data.cognome))} ${esc(L.normalizeName(r.data.nome))} · ${esc(r.data.cf)}${r.data.mansione ? " · " + esc(r.data.mansione) : ""}${r.err ? ` — <b>${esc(r.err)}</b>` : ""}</li>`).join("")}</ul>`
+      + `<p><b>${ok.length}</b> da aggiungere${rows.length - ok.length ? ` · ${rows.length - ok.length} con un errore (correggili nella casella sopra e premi di nuovo Controlla)` : ""}.${ok.length > room ? ` <span class="bad">Il tuo piano ne permette ancora ${room}: chiama Digital Valut per aggiungerne altri.</span>` : ""}</p>`
+      : '<p class="note">Incolla prima l\'elenco.</p>';
+    $("bulkAdd").classList.toggle("hidden", !ok.length || ok.length > room);
+    $("bulkAdd").textContent = `➕ Aggiungi ${ok.length} ${ok.length === 1 ? "dipendente" : "dipendenti"}`;
+  };
+  $("bulkAdd").onclick = () => {
+    const ok = bulkParse().filter((r) => !r.err), pe = people(), at = new Date().toISOString();
+    for (const r of ok) pe[r.data.cf] = { ...(pe[r.data.cf] || {}), eliminato: false, invito: { at, nome: L.normalizeName(r.data.nome), cognome: L.normalizeName(r.data.cognome), mansione: r.data.mansione.replace(/\s+/g, " ").trim() } };
+    saveJson(PEOPLE_STORE, pe);
+    logAdd(`📥 Aggiunti ${ok.length} dipendenti da un elenco (Excel)`);
+    $("bulkText").value = ""; $("bulkAdd").classList.add("hidden");
+    $("bulkResult").innerHTML = `<p class="ok">✅ Aggiunti ${ok.length}. Ora stampa i loro inviti: <b>🖨️ Stampa gli inviti</b> qui sotto.</p>`;
+    renderStaff();
+  };
+  // ---------------------------------------------------------- INVITI DI TUTTI SU UN FOGLIO (da tagliare)
+  function notActive() {
+    const act = new Set(state.data ? [...state.data.lastReport.keys()] : []);
+    return Object.entries(people()).filter(([cf, v]) => v && v.invito && !v.eliminato && !v.uscito && !v.nascosto && !v.senzaTelefono && !act.has(cf))
+      .sort(([, a], [, b]) => (a.invito.cognome + a.invito.nome).localeCompare(b.invito.cognome + b.invito.nome, "it"));
+  }
+  async function printInvites() {
+    const list = notActive();
+    if (!list.length || !state.key) return;
+    const w = window.open("", "_blank");
+    if (!w) { showError("Il browser ha bloccato la finestra: consenti le finestre pop-up per questa pagina."); return; }
+    w.document.write("<p style='font-family:sans-serif'>Preparo gli inviti…</p>");
+    const parts = [];
+    for (const [cf, v] of list) {
+      const signed = await L.createInvite(state.key, { tenantId: state.company.code, azienda: state.company, nome: v.invito.nome, cognome: v.invito.cognome, cf, mansione: v.mansione || v.invito.mansione });
+      const qr = qrcode(0, "M"); qr.addData(L.inviteLink(state.company.appUrl || appUrl, signed)); qr.make();
+      parts.push(`<div class="inv"><div class="qr">${qr.createSvgTag({ cellSize: 3, margin: 1, scalable: true })}</div><div><p class="n">${esc(v.invito.cognome)} ${esc(v.invito.nome)}</p><p>Inquadra questo codice con la <b>fotocamera del telefono</b> e tocca il link: Cartellino si attiva con i tuoi dati.</p><p class="s">${esc(state.company.name)} · invito personale: è solo per te</p></div></div>`);
+    }
+    logAdd(`🖨️ Stampati gli inviti di ${list.length} dipendenti`);
+    w.document.open();
+    w.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Inviti - ${esc(state.company.name)}</title>
+<style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:16px;color:#0f172a}.inv{display:flex;gap:16px;align-items:center;border-bottom:2px dashed #94a3b8;padding:14px 4px;page-break-inside:avoid}.inv:before{content:"✂";color:#94a3b8;margin-right:-8px}.qr{width:150px;height:150px;flex:none}.qr svg{width:100%;height:100%}.n{font-size:22px;font-weight:800;margin:0 0 4px}.s{font-size:12px;color:#64748b;margin:4px 0 0}p{margin:2px 0}</style></head><body>
+<h2 style="margin:0 0 6px">Inviti per Cartellino · ${esc(state.company.name)}</h2><p style="color:#475569">Taglia lungo le righe tratteggiate e dai a ognuno il suo.</p>${parts.join("")}
+<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`);
+    w.document.close();
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-printinvites]")) void printInvites(); });
   /** Dipendenti che contano per il piano: creati dal datore, non eliminati, non usciti. */
   function activeStaffCount() {
     return Object.values(people()).filter((v) => v && v.invito && !v.eliminato && !v.uscito).length;
