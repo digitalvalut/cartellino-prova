@@ -237,6 +237,7 @@
   .pcal .L { background: #bbf7d0; } .pcal .A { background: #fde68a; } .pcal .F { background: #bfdbfe; } .pcal .M { background: #fecaca; } .pcal .P { background: #e9d5ff; }
   .pcal .x { background: none; } .pcal .t { outline: 2px solid #1e3a8a; }
   .vnow { list-style: none; padding: 0; margin: 6px 0 10px; } .vnow li { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  #autoCard.compact .sec-note { display: none; } #autoCard.compact h2 { font-size: 17px; margin-bottom: 4px; }
   .mfind { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }
   .mfind input { flex: 1; min-width: 220px; max-width: 420px; font-size: 17px; }
   .letters { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -714,12 +715,13 @@
       <button data-tab="leaves" id="tabLeaves">🗓️ Richieste</button>
       <button data-tab="mezzi" class="hidden" id="tabMezzi">🚚 Mezzi</button>
       <button data-tab="registro" id="tabRegistro">📒 Registro</button>
-      <button data-tab="detail">🗂️ Tutte le timbrature</button>
+      <button data-tab="detail" id="tabDetail" class="hidden">🗂️ Tutte le timbrature</button>
       <button data-tab="checks" class="hidden">⚠️ Controlli</button>
       <button data-tab="people">Dipendenti</button>
     </div>
     <div class="panel" data-panel="dash"><div id="dash"></div></div>
     <div class="panel hidden" data-panel="summary"><div id="mChips" class="noprint" style="margin:0 0 8px"></div><div class="tablewrap"><table id="tSummary"></table></div>
+      <p class="noprint" style="margin:6px 0 0"><a href="#" data-showdetail="1" class="note">🗂️ Vedi tutte le timbrature di tutti</a></p>
       <div id="calBox"></div>
       <p class="note">Ore dai turni completi (entrata + uscita) con firma valida. I dettagli per il consulente sono nel file Excel.</p></div>
     <div class="panel hidden" data-panel="detail"><div class="tablewrap"><table id="tDetail"></table></div></div>
@@ -4747,7 +4749,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612251518"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612251604"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5372,7 +5374,7 @@ var qrcode = function() {
        <span style="flex:1"></span><button class="primary btn-small" data-act="send" data-cf="${esc(cf)}">📤 Invia ${ob[cf].length === 1 ? "la risposta" : `le ${ob[cf].length} risposte`}</button></li>`).join("")}</ul>
        <p class="note" style="margin:6px 0 0">Un solo messaggio per dipendente: lo tocca e il suo telefono si aggiorna.</p></div>` : "";
     const todoHtml = outHtml + `<div class="todo"><h3>📋 Da fare</h3>${todo.length ? `<ul>${compact != null ? compact : todo.join("")}</ul>` : '<p class="ok" style="margin:0;font-size:17px">✓ Niente da decidere.</p>'}`
-      + (history.length ? `<details class="hist" style="margin-top:10px"><summary class="note" style="cursor:pointer">🕘 Ultime decisioni (${history.length})</summary><ul>${history.join("")}</ul></details>` : "") + `</div>`;
+      + "" // le decisioni gia' prese sono tutte nel 📒 Registro + `</div>`;
     const nTodo = pending.length + outCfs.length + phoneAsks().length;
     $("badgeOggi").textContent = nTodo;
     $("badgeOggi").classList.toggle("hidden", !nTodo);
@@ -6893,7 +6895,7 @@ ${lv.length ? `<h3>Assenze</h3><table><tr><th>Tipo</th><th>Dal</th><th>Al</th><t
         ${fer ? `<div class="tile" style="border-color:${fer.left < 0 ? "#fca5a5" : "#bae6fd"}"><b style="color:${fer.left < 0 ? "#b91c1c" : "#0369a1"}">🏖️ ${fer.left}</b><span>ferie rimaste</span></div>` : ""}
       </div>
       <!-- il resto (per chi vuole controllare; il consulente lo riceve comunque nel file) resta chiuso -->
-      <details class="pdetails"><summary class="note" style="cursor:pointer;font-size:15px">📊 Dettagli (${conti ? `straordinari, saldo${v.bancaOre ? ", banca ore" : ""}, ` : ""}ferie e malattia del mese)</summary>
+      <details class="pdetails${conti ? "" : " hidden"}"><summary class="note" style="cursor:pointer;font-size:15px">📊 Dettagli (straordinari, saldo${v.bancaOre ? ", banca ore" : ""}, ferie e malattia del mese)</summary>
       <div class="tiles">
         ${conti ? tile(fm(sum && sum.str), "ore fuori orario (sabato, festivi o oltre il suo orario)") : ""}
         ${conti && bal ? `<div class="tile" style="border-color:${bal.mese < 0 ? "#fca5a5" : "#86efac"}"><b style="color:${bal.mese < 0 ? "#b91c1c" : "#15803d"}">${fmtSaldo(bal.mese)}</b><span>${bal.mese < 0 ? "ore da recuperare" : "ore in più"} nel mese (saldo fino a ieri)</span></div>` : ""}
@@ -7138,6 +7140,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     safeRender();
   });
   window.__cartellinoLeavesAll = () => { state.leavesAll = true; safeRender(); }; // test automatici
+  document.addEventListener("click", (e) => { if (!e.target.closest("[data-showdetail]")) return; e.preventDefault(); $("tabDetail").classList.remove("hidden"); $("tabDetail").click(); });
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-pgroup]");
     if (!b) return;
@@ -7244,6 +7247,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     const on = !!state.company.cassetta;
     $("ruleReportEmailBox").classList.toggle("hidden", on); // con l'automatico i report non si mandano a mano
     $("optAuto").checked = on;
+    $("autoCard").classList.toggle("compact", on);
     $("autoState").innerHTML = !on
       ? "Spenta: i dipendenti mandano il report a fine mese, come sempre."
       : AUTO.error
@@ -7764,7 +7768,8 @@ Digital Valut non ne ha una copia.</p>
     bar.classList.remove("hidden");
     if (SAFE.savedAt && !SAFE.error && !(FOLDER.ok && !FOLDER.error)) {
       bar.className = "ok noprint";
-      bar.textContent = `☁️ Tutto al sicuro online (cifrato) · alle ${SAFE.savedAt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}: da qualsiasi computer rientri con codice e password`;
+      bar.textContent = `☁️ Tutto al sicuro online · ${SAFE.savedAt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`;
+      bar.title = "Copia chiusa a chiave: da qualsiasi computer rientri con codice cliente e password.";
     } else if (FOLDER.ok && !FOLDER.error) {
       bar.className = "ok noprint";
       bar.textContent = `💾 Tutto salvato nella cartella «${(FOLDER.handle && FOLDER.handle.name) || "cartella"}»${FOLDER.savedAt ? " · alle " + FOLDER.savedAt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : ""}`;
