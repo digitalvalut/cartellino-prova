@@ -787,7 +787,7 @@
   </div>
 
   <p class="note noprint hidden" id="resetBox" style="text-align:center;margin-top:24px">
-    Azienda su questo computer: <b id="resetName"></b> ·
+    <span id="licInfo"></span> Azienda su questo computer: <b id="resetName"></b> ·
     <a href="#" id="resetLink">Cambia azienda</a>
   </p>
   <footer class="madeby">
@@ -3950,6 +3950,39 @@ var qrcode = function() {
   }
 
   /** Giorni di calendario di [start,end] che cadono nel mese "YYYY-MM". */
+  /**
+   * TIMBRATO IN UN GIORNO DI ASSENZA (26/12/2026): turni in un giorno coperto da ferie/permesso/malattia non rifiutati.
+   * Restituisce una riga per (dipendente, giorno, assenza): il datore decide "ha lavorato" o "e' un errore".
+   */
+  function leaveWorkConflicts(shifts, leaves) {
+    const out = [], seen = new Set();
+    for (const s of shifts || []) {
+      if (!s || !s.date || s.manual) continue;
+      const l = (leaves || []).find((x) => x.cf === s.cf && x.startDate <= s.date && x.endDate >= s.date);
+      if (!l) continue;
+      const key = `${l.id}|${s.date}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ key, cf: s.cf, name: s.name, date: s.date, leaveId: l.id, type: l.type });
+    }
+    return out.sort((a, b) => (a.date + a.name).localeCompare(b.date + b.name));
+  }
+  /** Toglie dall'assenza i giorni in cui il datore ha detto "ha lavorato davvero": il giorno conta una volta sola. */
+  function splitLeavesForWork(leaves, workedKeys) {
+    const set = workedKeys instanceof Set ? workedKeys : new Set(workedKeys || []);
+    if (!set.size) return leaves;
+    const day = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+    const out = [];
+    for (const l of leaves || []) {
+      const cut = [...set].filter((k) => k.startsWith(l.id + "|")).map((k) => k.slice(l.id.length + 1)).filter((d) => d >= l.startDate && d <= l.endDate).sort();
+      if (!cut.length) { out.push(l); continue; }
+      let from = l.startDate;
+      for (const d of cut) { if (d > from) out.push({ ...l, startDate: from, endDate: day(d, -1) }); from = day(d, 1); }
+      if (from <= l.endDate) out.push({ ...l, startDate: from });
+    }
+    return out;
+  }
+
   function leaveDaysInMonth(startDate, endDate, month) {
     const [y, m] = month.split("-").map(Number);
     const first = Date.UTC(y, m - 1, 1);
@@ -4673,6 +4706,8 @@ var qrcode = function() {
     safeSaveRequest,
     safeOpenRequest,
     keyFromDoor,
+    leaveWorkConflicts,
+    splitLeavesForWork,
     unwrapAnyRecovery,
     deviceBox,
     sealForDevice,
@@ -4749,7 +4784,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612251604"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612261729"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4828,6 +4863,8 @@ var qrcode = function() {
         set("bad", `⛔ <b>Licenza ${scad && today > scad ? "scaduta il " + fmtDate(scad) : "non attiva"}</b>: i telefoni dei dipendenti sono bloccati. Contatta Digital Valut per rinnovarla.`);
         return;
       }
+      { const dl = scad ? Math.round((Date.UTC(+scad.slice(0, 4), +scad.slice(5, 7) - 1, +scad.slice(8, 10)) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000) : null;
+        $("licInfo").innerHTML = scad ? `🔑 Licenza ${e.prova ? "di prova" : "attiva"} fino al <b>${fmtDate(scad)}</b> (${dl} ${dl === 1 ? "giorno" : "giorni"}) ·` : "🔑 Licenza attiva ·"; }
       if (!scad) { box.classList.add("hidden"); return; } // tutto a posto: niente scritta in piu'
       const daysLeft = Math.round((Date.UTC(+scad.slice(0, 4), +scad.slice(5, 7) - 1, +scad.slice(8, 10)) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
       if (e.prova) {
@@ -5263,7 +5300,7 @@ var qrcode = function() {
     const ids = `data-id="${esc(l.id)}" data-cf="${esc(l.cf)}"`;
     if (d) {
       return `<span class="pill ${d.esito === "APPROVATA" ? "ok" : "bad"}">${d.esito === "APPROVATA" ? "✓ Approvata" : "✗ Rifiutata"}</span>
-        ${d.sent ? `<button class="btn-small" data-act="resend" ${ids}>Rimanda</button>` : '<span class="pill warn">da inviare</span>'}`;
+        ${d.sent ? `<button class="btn-small" data-act="resend" ${ids}>Rimanda</button>` : '<span class="pill warn">da inviare</span>'} <button class="btn-small" data-undo="${esc(l.id)}" data-cf="${esc(l.cf)}">↩️ Cambia</button>`;
     }
     return `<button class="btn-ok" data-act="approve" ${ids}>✓ Approva</button> <button class="btn-no" data-act="reject" ${ids}>✗ Rifiuta</button>`;
   }
@@ -5306,13 +5343,20 @@ var qrcode = function() {
       return f.left < 0 ? `<br><span class="pill bad">⚠️ Ferie finite</span> <small>se approvi va sotto di ${-f.left} ${-f.left === 1 ? "giorno" : "giorni"}</small>`
         : `<br><small>🏖️ se approvi, gli restano <b>${f.left}</b> ${f.left === 1 ? "giorno" : "giorni"} di ferie</small>`;
     };
-    const G = { phone: [], leave: [], corr: [], svc: [], report: [] }; // per il riepilogo ordinato (tante cose = una riga per tipo)
+    const G = { phone: [], conf: [], leave: [], corr: [], svc: [], report: [] }; // per il riepilogo ordinato (tante cose = una riga per tipo)
     const push = (g, cf, html, short) => { todo.push(html); G[g].push({ cf, html: short || html }); };
     for (const a of phoneAsks()) {
       push("phone", a.cf, `<li style="background:#fee2e2;border-radius:8px;padding-left:8px"><span class="pill bad">📱 Telefono nuovo</span> <b>${esc(nameOf(a.cf))}</b> timbra da un altro telefono
         <small>(${a.n} ${a.n === 1 ? "registrazione" : "registrazioni"} in attesa, non si perdono)</small>
         <span style="flex:1"></span><button class="btn-ok" data-act="phone-ok" data-id="${esc(a.fp)}" data-cf="${esc(a.cf)}" data-first="${esc(a.first)}">✓ È il suo telefono</button>
         <button class="btn-no" data-act="phone-no" data-id="${esc(a.fp)}" data-cf="${esc(a.cf)}">✗ Blocca questo telefono</button></li>`);
+    }
+    for (const c of conflictAsks()) {
+      const btns = `<span style="flex:1"></span><button class="btn-ok" data-act="conf-work" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}" data-date="${esc(c.date)}">✓ Ha lavorato davvero</button>
+        <button class="btn-no" data-act="conf-err" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}" data-date="${esc(c.date)}">✗ È un errore</button>`;
+      const what = esc(((LEAVE_LABEL[c.type] || c.type) + "").toUpperCase());
+      push("conf", c.cf, `<li style="background:#fee2e2;border-radius:8px;padding-left:8px"><span class="pill bad">🔴 Timbrato in ${what}</span> <b>${esc(nameOf(c.cf))}</b> ha timbrato il ${esc(fmtDate(c.date))}, ma era in <b>${what}</b> ${btns}</li>`,
+        `<li>${esc(fmtDate(c.date))} · era in <b>${what}</b> ${btns}</li>`);
     }
     for (const l of pending) {
       push("leave", l.cf, `<li${isUrgent(l) ? ' style="background:#fef9c3;border-radius:8px;padding-left:8px"' : ""}>${isUrgent(l) ? '<span class="pill bad">⚡ URGENTE</span> ' : ""}<span class="pill warn">Da decidere</span> <b>${esc(nameOf(l.cf))}</b> — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}${ferieText(l)}${ovText(l)}
@@ -5337,7 +5381,7 @@ var qrcode = function() {
     const extra = todo.slice(nItems);
     let compact = null;
     if (nItems > (window.__cartellinoTodoMax != null ? window.__cartellinoTodoMax : 4)) {
-      const TG = [["phone", "📱", "Telefoni nuovi da autorizzare", ""], ["leave", "🏖️", "Ferie e permessi da decidere", ""],
+      const TG = [["phone", "📱", "Telefoni nuovi da autorizzare", ""], ["conf", "🔴", "Timbrato in un giorno di assenza", ""], ["leave", "🏖️", "Ferie e permessi da decidere", ""],
         ["corr", "🕐", "Uscite dimenticate", `<button class="btn-ok" data-act="corr-all">✓ Accetta tutte</button>`],
         ["svc", "🧾", "Era per lavoro?", `<button class="btn-ok" data-act="svc-all">✓ Sì a tutti (conta i viaggi)</button>`],
         ["report", "📨", "Report non ancora arrivati", ""]];
@@ -5569,7 +5613,7 @@ var qrcode = function() {
       const o = opt || {}, b = new Uint8Array(6);
       crypto.getRandomValues(b);
       const l = registro();
-      l.push({ id: L.bytesToHex(b), t: new Date().toISOString(), txt: String(txt).replace(/\s+/g, " ").slice(0, 300), red: !!o.red, cf: o.cf || "" });
+      l.push({ id: L.bytesToHex(b), t: new Date().toISOString(), txt: String(txt).replace(/\s+/g, " ").slice(0, 300), red: !!o.red, cf: o.cf || "", ...(o.undo ? { undo: o.undo } : {}) });
       saveJson(LOG_STORE, l);
     } catch { /* niente */ }
   }
@@ -5586,7 +5630,9 @@ var qrcode = function() {
   }
   const whoOf = (cf) => { const pv = people()[cf]; return (state.data && state.data.names.get(cf)) || (pv && pv.invito ? `${pv.invito.cognome} ${pv.invito.nome}` : cf || ""); };
   const plain = (h) => String(h || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-  const logLine = (x) => `<li class="${x.red ? "red" : ""}"><span class="t">${esc(fmtDate(L.romeDate(x.t)))} ${esc(L.romeTime(x.t))}</span> ${x.red ? "🔴 " : ""}${esc(x.txt)}</li>`;
+  // "↩️ Cambia": solo sull'ULTIMA riga di quella decisione, e solo se la decisione c'e' ancora
+  const canUndo = (x) => { if (!x.undo) return false; const d = decisions()[x.undo]; if (!d) return false; const last = registro().filter((y) => y.undo === x.undo).pop(); return !!last && last.id === x.id; };
+  const logLine = (x) => `<li class="${x.red ? "red" : ""}"><span class="t">${esc(fmtDate(L.romeDate(x.t)))} ${esc(L.romeTime(x.t))}</span> ${x.red ? "🔴 " : ""}${esc(x.txt)}${canUndo(x) ? ` <button class="btn-small" data-undo="${esc(x.undo)}" data-cf="${esc(x.cf || "")}">↩️ Cambia decisione</button>` : ""}</li>`;
   function renderRegistro(m) {
     const all = registro().filter((x) => x && x.t && L.romeDate(x.t).startsWith(m) && ((!$("mFind").value && !state.mLetter) || (x.cf && mPass(whoOf(x.cf))))).sort((a, b) => b.t.localeCompare(a.t));
     const red = all.filter((x) => x.red);
@@ -5597,6 +5643,38 @@ var qrcode = function() {
     $("regPrint").onclick = () => $("pdfBtn").click(); // UN solo pulsante: tutto il mese insieme
   }
   window.__cartellinoRegistro = () => registro(); // test automatici
+  // ↩️ CAMBIA DECISIONE (26/12/2026): chi usa il pannello rimedia a un tocco sbagliato; la cosa torna "da decidere" in Oggi.
+  // Resta scritto nel Registro, in rosso. Per le ferie: la risposta non ancora mandata si toglie; se era gia' arrivata al
+  // telefono, la nuova decisione arriva come nuova risposta.
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-exclude]");
+    if (!b) return;
+    const motivo = (prompt("Perché questa timbratura NON deve contare? (es. timbrata per sbaglio) — resta visibile, ma non conta nelle ore:", "timbrata per sbaglio") || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!motivo) return;
+    const key = "escluso:" + b.dataset.exclude, [cf, date, tin, tout] = b.dataset.exclude.split("|");
+    const dd = decisions(); dd[key] = { esito: "ESCLUSO", motivo, at: new Date().toISOString() }; saveJson(DEC_STORE, dd);
+    logAdd(`🚫 Timbratura NON contata: ${whoOf(cf)} il ${fmtDate(date)} ${tin || "—"}–${tout || "—"} («${motivo}»)`, { red: true, cf, undo: key });
+    safeRender();
+    try { renderPerson(); } catch { /* niente */ } // la cartella dopo i conti nuovi
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-undo]");
+    if (!b) return;
+    const key = b.dataset.undo, cf = b.dataset.cf || "";
+    const dd = decisions();
+    if (!dd[key]) return;
+    if (!confirm("Cambiare questa decisione? Torna tra le cose da decidere in Oggi, e la decidi di nuovo.")) return;
+    const old = dd[key];
+    delete dd[key];
+    saveJson(DEC_STORE, dd);
+    if (cf) { const o = outbox(); if (o[cf]) { o[cf] = o[cf].filter((x) => !(x.k === "ferie" && x.richiesta === key)); saveJson(OUT_STORE, o); } }
+    const line = registro().filter((x) => x.undo === key).pop();
+    logAdd(`↩️ Decisione cambiata (torna da decidere): ${line ? line.txt : key}${old && old.esito ? ` [era: ${old.esito}]` : ""}`, { red: true, cf });
+    try { if (!$("regModal").classList.contains("hidden")) openRegModal(); } catch { /* niente */ }
+    safeRender();
+    try { renderPerson(); } catch { /* niente */ } // la cartella dopo i conti nuovi
+    try { renderToday(); } catch { /* niente */ }
+  });
   // 👋 PRIMO ACCESSO: 3 righe, "Ho capito" e non torna più (salvato anche nei dati, cosi' vale su ogni computer)
   function renderWelcome() {
     let seen = false;
@@ -5634,7 +5712,7 @@ var qrcode = function() {
   $("regModalPrint").onclick = () => {
     const w = window.open("", "_blank");
     if (!w) return;
-    w.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Registro - ${esc(state.company ? state.company.name : "")}</title><style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:24px}ul{list-style:none;padding:0}li{margin:4px 0}li.red{color:#b91c1c;font-weight:700}.t{display:inline-block;min-width:130px;color:#475569}</style></head><body><h1>📒 Registro delle decisioni</h1><p><b>${esc(state.company ? state.company.name : "")}</b> · stampato il ${esc(new Date().toLocaleString("it-IT"))}</p>${$("regModalBody").innerHTML}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
+    w.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Registro - ${esc(state.company ? state.company.name : "")}</title><style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:24px}ul{list-style:none;padding:0}li{margin:4px 0}li.red{color:#b91c1c;font-weight:700}.t{display:inline-block;min-width:130px;color:#475569}button{display:none}</style></head><body><h1>📒 Registro delle decisioni</h1><p><b>${esc(state.company ? state.company.name : "")}</b> · stampato il ${esc(new Date().toLocaleString("it-IT"))}</p>${$("regModalBody").innerHTML}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
     w.document.close();
   };
   const saveJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* il browser non salva */ } scheduleVault(); };
@@ -5659,6 +5737,11 @@ var qrcode = function() {
     for (const l of d.leaves.filter((x) => x.valid && shown(x.cf) && !dec[x.id] && L.leaveDaysInMonth(x.startDate, x.endDate, m) > 0)) {
       items.push({ group: "decidi", text: `<b>${name(l.cf)}</b> ha chiesto <b>${esc((LEAVE_LABEL[l.type] || l.type).toLowerCase())}</b> dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}: devi ancora decidere.`,
         btns: `<button class="btn-ok" data-act="approve" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✓ Approva</button><button class="btn-no" data-act="reject" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✗ Rifiuta</button>` });
+    }
+    for (const c of conflictAsks().filter((x) => x.date.startsWith(m))) {
+      const what = esc(((LEAVE_LABEL[c.type] || c.type) + "").toLowerCase());
+      items.push({ group: "decidi", text: `<b>${name(c.cf)}</b> ha timbrato il ${fmtDate(c.date)}, ma era in <b>${what}</b>: conta una volta sola.`,
+        btns: `<button class="btn-ok" data-act="conf-work" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}" data-date="${esc(c.date)}">✓ Ha lavorato davvero</button><button class="btn-no" data-act="conf-err" data-id="${esc(c.key)}" data-cf="${esc(c.cf)}" data-date="${esc(c.date)}">✗ È un errore</button>` });
     }
     for (const c of serviceAsks().filter((x) => x.date.startsWith(m))) {
       items.push({ group: "decidi", text: `<b>${name(c.cf)}</b>, ${fmtDate(c.date)}: è uscito da <b>${esc(c.outPlace)}</b> alle ${esc(c.outTime)} ed è entrato a <b>${esc(c.inPlace)}</b> alle ${esc(c.inTime)}. Era per lavoro?`,
@@ -5833,7 +5916,7 @@ var qrcode = function() {
         const dd = decisions();
         dd["visto:" + id] = { esito: "VISTO", at: new Date().toISOString() };
         saveJson(DEC_STORE, dd);
-        { const it = (state.mcItems || []).find((x) => x.seen === id); logAdd(`👍 "Ho visto": ${it ? plain(it.text) : "avviso chiuso"}`, { red: true, cf: it && it.cf }); }
+        { const it = (state.mcItems || []).find((x) => x.seen === id); logAdd(`👍 "Ho visto": ${it ? plain(it.text) : "avviso chiuso"}`, { red: true, cf: it && it.cf, undo: "visto:" + id }); }
         safeRender();
         return;
       }
@@ -5867,17 +5950,26 @@ var qrcode = function() {
         else await phoneNotify(cf, id, false);
         return;
       }
+      if (act === "conf-work" || act === "conf-err") {
+        const dd = decisions(), work = act === "conf-work";
+        dd["conflitto:" + id] = { esito: work ? "LAVORATO" : "ERRORE", cf, date: b.dataset.date, at: new Date().toISOString() };
+        saveJson(DEC_STORE, dd);
+        logAdd(work ? `🔴 ${who} il ${fmtDate(b.dataset.date)}: era in assenza ma HA LAVORATO (quel giorno non conta come assenza)` : `🔴 ${who} il ${fmtDate(b.dataset.date)}: timbratura in un giorno di assenza segnata come ERRORE (non conta)`, { red: true, cf, undo: "conflitto:" + id });
+        state.todoOpen = "";
+        safeRender();
+        return;
+      }
       if (act === "svc-all" || act === "corr-all") {
         const dd = decisions(), at = new Date().toISOString();
-        if (act === "svc-all") for (const c of serviceAsks()) { dd["motivo:" + c.key] = { esito: "SERVIZIO", at }; logAdd(`🧾 "Sì a tutti": ${whoOf(c.cf)} il ${fmtDate(c.date)} ${c.outPlace} ${c.outTime} → ${c.inPlace} ${c.inTime} contato come lavoro`, { cf: c.cf }); }
-        else for (const c of state.data.corrections.filter((x) => x.valid && x.tipo === "USCITA" && !dd[x.id] && !(people()[x.cf] && people()[x.cf].nascosto))) { dd[c.id] = { esito: "ACCETTATA", at }; logAdd(`🕐 "Accetta tutte": uscita dimenticata di ${whoOf(c.cf)} il ${fmtDate(L.romeDate(c.time))} alle ${L.romeTime(c.time)} ACCETTATA${tooLong(c) ? " — giornata più lunga dell'orario di oltre 1 ora" : ""}`, { cf: c.cf, red: tooLong(c) }); }
+        if (act === "svc-all") for (const c of serviceAsks()) { dd["motivo:" + c.key] = { esito: "SERVIZIO", at }; logAdd(`🧾 "Sì a tutti": ${whoOf(c.cf)} il ${fmtDate(c.date)} ${c.outPlace} ${c.outTime} → ${c.inPlace} ${c.inTime} contato come lavoro`, { cf: c.cf, undo: "motivo:" + c.key }); }
+        else for (const c of state.data.corrections.filter((x) => x.valid && x.tipo === "USCITA" && !dd[x.id] && !(people()[x.cf] && people()[x.cf].nascosto))) { dd[c.id] = { esito: "ACCETTATA", at }; logAdd(`🕐 "Accetta tutte": uscita dimenticata di ${whoOf(c.cf)} il ${fmtDate(L.romeDate(c.time))} alle ${L.romeTime(c.time)} ACCETTATA${tooLong(c) ? " — giornata più lunga dell'orario di oltre 1 ora" : ""}`, { cf: c.cf, red: tooLong(c), undo: c.id }); }
         saveJson(DEC_STORE, dd);
         state.todoOpen = "";
         safeRender();
         return;
       }
       if (act === "svc-yes" || act === "svc-no") {
-        { const c = serviceAsks().find((x) => x.key === id); logAdd(`🧾 ${who}${c ? ` il ${fmtDate(c.date)} ${c.outPlace} ${c.outTime} → ${c.inPlace} ${c.inTime}` : ""}: ${act === "svc-yes" ? "contato come lavoro" : "NON contato come lavoro"}`, { cf }); }
+        { const c = serviceAsks().find((x) => x.key === id); logAdd(`🧾 ${who}${c ? ` il ${fmtDate(c.date)} ${c.outPlace} ${c.outTime} → ${c.inPlace} ${c.inTime}` : ""}: ${act === "svc-yes" ? "contato come lavoro" : "NON contato come lavoro"}`, { cf, undo: "motivo:" + id }); }
         const dd = decisions();
         dd["motivo:" + id] = { esito: act === "svc-yes" ? "SERVIZIO" : "NO", at: new Date().toISOString() };
         saveJson(DEC_STORE, dd);
@@ -5888,7 +5980,7 @@ var qrcode = function() {
         const dd = decisions();
         dd[id] = { esito: act === "corr-ok" ? "ACCETTATA" : "RIFIUTATA", at: new Date().toISOString() };
         saveJson(DEC_STORE, dd);
-        { const c = state.data.corrections.find((x) => x.id === id); logAdd(`🕐 Uscita dimenticata di ${who}${c ? ` il ${fmtDate(L.romeDate(c.time))} alle ${L.romeTime(c.time)}` : ""}: ${act === "corr-ok" ? "ACCETTATA" : "RIFIUTATA"}${act === "corr-ok" && c && tooLong(c) ? " — giornata più lunga dell'orario di oltre 1 ora" : ""}`, { cf, red: act === "corr-ok" && !!c && tooLong(c) }); }
+        { const c = state.data.corrections.find((x) => x.id === id); logAdd(`🕐 Uscita dimenticata di ${who}${c ? ` il ${fmtDate(L.romeDate(c.time))} alle ${L.romeTime(c.time)}` : ""}: ${act === "corr-ok" ? "ACCETTATA" : "RIFIUTATA"}${act === "corr-ok" && c && tooLong(c) ? " — giornata più lunga dell'orario di oltre 1 ora" : ""}`, { cf, red: act === "corr-ok" && !!c && tooLong(c), undo: id }); }
         safeRender();
         return;
       }
@@ -5899,7 +5991,7 @@ var qrcode = function() {
         const etichetta = lv ? `${LEAVE_LABEL[lv.type] || lv.type} dal ${fmtDate(lv.startDate)} al ${fmtDate(lv.endDate)}` : "richiesta";
         queueReply(cf, { k: "ferie", richiesta: id, esito, ...(nota ? { nota } : {}), etichetta });
         const d = decisions(); d[id] = { esito, at: new Date().toISOString(), sent: false }; saveJson(DEC_STORE, d);
-        logAdd(`🏖️ ${etichetta} di ${who}: ${esito}${nota ? ` («${nota}»)` : ""}`, { cf });
+        logAdd(`🏖️ ${etichetta} di ${who}: ${esito}${nota ? ` («${nota}»)` : ""}`, { cf, undo: id });
         safeRender();
         if (state.company.cassetta) await sendQueued(cf);
       } else if (act === "resend") {
@@ -6614,7 +6706,20 @@ ${(() => {
   function alertTime() { const a = String(loadJson("cartellino.orario").alert || ""); return /^\d\d:\d\d$/.test(a) ? a : ""; }
   function consultantEmail() { return String(loadJson("cartellino.orario").email || "").trim(); }
   /** Assenze da contare: valide e non rifiutate. */
-  function countedLeaves() { const dec = decisions(); return state.data.leaves.filter((l) => l.valid && !(dec[l.id] && dec[l.id].esito === "RIFIUTATA")); }
+  function countedLeaves() {
+    const dec = decisions();
+    const base = state.data.leaves.filter((l) => l.valid && !(dec[l.id] && dec[l.id].esito === "RIFIUTATA"));
+    // "ha lavorato davvero" in un giorno di assenza: quel giorno NON conta come assenza (conta una volta sola)
+    const worked = Object.entries(dec).filter(([k, v]) => k.startsWith("conflitto:") && v && v.esito === "LAVORATO").map(([k]) => k.slice(10));
+    return L.splitLeavesForWork(base, worked);
+  }
+  /** Timbrature in un giorno di ferie/permesso/malattia ancora da decidere. */
+  function conflictAsks() {
+    if (!state.data || !state.shifts) return [];
+    const dec = decisions(), pe = people();
+    const base = state.data.leaves.filter((l) => l.valid && !(dec[l.id] && dec[l.id].esito === "RIFIUTATA"));
+    return L.leaveWorkConflicts(state.shifts, base).filter((c) => !dec["conflitto:" + c.key] && !(pe[c.cf] && pe[c.cf].nascosto));
+  }
   /** Conti delle ore in piu' (straordinari, saldo, banca ore) in vista? Di base NO (li fa il consulente);
    *  si' se il datore lo sceglie, o se usa gia' la banca ore per qualcuno. */
   function showConti() {
@@ -6909,7 +7014,8 @@ ${lv.length ? `<h3>Assenze</h3><table><tr><th>Tipo</th><th>Dal</th><th>Al</th><t
       <h3>🗓️ Richieste</h3>
       ${leaves.length || cancelledMine.length ? `<div class="tablewrap"><table><tbody>${leaves.map((l) => `<tr><td><b>${esc(LEAVE_LABEL[l.type] || l.type)}</b></td><td>dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}</td><td>${decisionCell(l)}</td></tr>`).join("")}${cancelledMine.map((l) => `<tr style="color:#94a3b8"><td><s>${esc(LEAVE_LABEL[l.type] || l.type)}</s></td><td><s>dal ${esc(fmtDate(l.startDate))} al ${esc(fmtDate(l.endDate))}</s></td><td>↩️ Annullata dal dipendente</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna richiesta.</p>`}
       <h3>🕐 Ultime timbrature</h3>
-      ${shifts.length ? `<div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Ore</th><th>Luogo</th><th></th></tr></thead><tbody>${shifts.map((x) => `<tr class="${x.anomaly ? "anom" : ""}"><td>${esc(fmtDate(x.date))}</td><td>${esc(x.in || "—")}</td><td>${esc(x.out || "—")}</td><td>${x.minutes != null ? fm(x.minutes) : ""}</td><td>${x.route ? placeCell(x) : esc(x.place || "")}${outWhy(x)}${vehChips(x)}</td><td>${x.manual ? `<span class="pill warn">✍️ scritto da te</span>` : x.anomaly ? (isSeen(shiftKey(x)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(x.anomaly)}</span>`) : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna timbratura ancora.</p>`}
+      ${shifts.length ? `<div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Ore</th><th>Luogo</th><th></th></tr></thead><tbody>${shifts.map((x) => `<tr class="${x.anomaly ? "anom" : ""}"><td>${esc(fmtDate(x.date))}</td><td>${esc(x.in || "—")}</td><td>${esc(x.out || "—")}</td><td>${x.minutes != null ? fm(x.minutes) : ""}</td><td>${x.route ? placeCell(x) : esc(x.place || "")}${outWhy(x)}${vehChips(x)}</td><td>${x.manual ? "" : `<button class="btn-small" data-exclude="${esc(exKey(x))}" data-cf="${esc(cf)}" title="La timbratura resta visibile ma non conta nelle ore">🚫 Non contare</button> `}${x.manual ? `<span class="pill warn">✍️ scritto da te</span>` : x.anomaly ? (isSeen(shiftKey(x)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(x.anomaly)}</span>`) : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nessuna timbratura ancora.</p>`}
+      ${(() => { const ex = (state.excluded || []).filter((x) => x.cf === cf); return ex.length ? `<details style="margin:6px 0"><summary class="note" style="cursor:pointer">🚫 Timbrature non contate (${ex.length})</summary><ul class="reglist">${ex.map((x) => `<li>${esc(fmtDate(x.date))} ${esc(x.in || "—")}–${esc(x.out || "—")} · ${esc((decisions()["escluso:" + exKey(x)] || {}).motivo || "")} <button class="btn-small" data-undo="escluso:${esc(exKey(x))}" data-cf="${esc(cf)}">↩️ Conta di nuovo</button></li>`).join("")}</ul></details>` : ""; })()}
       ${allShifts > shifts.length ? `<p style="margin:6px 0 0"><button class="btn-small" data-pshowall="${esc(cf)}">📅 Mostra tutto (${Math.min(allShifts, 62)} turni)</button></p>` : ""}
       ${phoneLine(cf)}
       ${(() => { const mine = registro().filter((x) => x.cf === cf).sort((a, b) => b.t.localeCompare(a.t)); return mine.length ? `<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:800">📒 Registro: decisioni su di lui (${mine.length})</summary><ul class="reglist">${mine.slice(0, 200).map(logLine).join("")}</ul></details>` : ""; })()}
@@ -7173,7 +7279,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     const d = state.data;
     if (!d) return 0;
     const dec = decisions(), pe = people(), shown = (cf) => !(pe[cf] && pe[cf].nascosto);
-    return d.leaves.filter((l) => l.valid && shown(l.cf) && !dec[l.id]).length + d.corrections.filter((c) => c.valid && shown(c.cf) && c.tipo === "USCITA" && !dec[c.id]).length + serviceAsks().length + phoneAsks().length;
+    return d.leaves.filter((l) => l.valid && shown(l.cf) && !dec[l.id]).length + d.corrections.filter((c) => c.valid && shown(c.cf) && c.tipo === "USCITA" && !dec[c.id]).length + serviceAsks().length + phoneAsks().length + conflictAsks().length;
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-tfilter]");
@@ -8079,6 +8185,7 @@ Digital Valut non ne ha una copia.</p>
     renderNotes();
   });
   function manuals() { try { const v = JSON.parse(localStorage.getItem(MAN_STORE) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
+  const exKey = (x) => `${x.cf}|${x.date}|${x.in || ""}|${x.out || ""}`;
   function buildAllShifts() {
     const out = L.applyOutReasons(L.applyCorrections(state.data.attendances, state.data.corrections, decisions()), outOverrides());
     state.permits = out.permits; // permessi a ore (uscita "permesso / visita" e rientro lo stesso giorno)
@@ -8094,7 +8201,12 @@ Digital Valut non ne ha una copia.</p>
       shifts.push({ cf: m.cf, name, date: m.date, in: m.in, out: m.out, minutes, task: v.mansione || (v.invito && v.invito.mansione) || "", place: "", placeTipo: "", placeIds: [], anomaly: null, manual: true, manualId: m.id, motivo: m.motivo || "" });
       if (!state.data.names.has(m.cf)) state.data.names.set(m.cf, name);
     }
-    return shifts.sort((x, y) => (x.date + x.name).localeCompare(y.date + y.name));
+    // 🚫 "non contare questa timbratura" (il turno resta visibile nell'elenco "non contate")
+    const excl = new Set(Object.entries(decisions()).filter(([k, v]) => k.startsWith("escluso:") && v && v.esito === "ESCLUSO").map(([k]) => k.slice(8)));
+    state.excluded = shifts.filter((x) => !x.manual && excl.has(exKey(x)));
+    // "è un errore": le timbrature di quel giorno di assenza NON contano
+    const errs = new Set(Object.entries(decisions()).filter(([k, v]) => k.startsWith("conflitto:") && v && v.esito === "ERRORE" && v.cf && v.date).map(([, v]) => v.cf + "|" + v.date));
+    return shifts.filter((x) => x.manual || (!errs.has(x.cf + "|" + x.date) && !excl.has(exKey(x)))).sort((x, y) => (x.date + x.name).localeCompare(y.date + y.name));
   }
   $("manAdd").onclick = async () => {
     const e = (t) => { $("manError").textContent = t; };
