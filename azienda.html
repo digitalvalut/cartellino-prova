@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cartellino – Area azienda</title>
+<link rel="manifest" href="azienda.webmanifest">
+<link rel="icon" href="icon-192.png">
 <style>
   :root {
     --ink: #0f172a; --ink2: #475569; --ink3: #64748b; --line: #e2e8f0; --bg: #f8fafc; --card: #ffffff;
@@ -194,7 +196,7 @@
   body[data-view="dipendenti"] #staffCard { display: block !important; }
   body[data-view] #folderCard { display: none !important; }
   body[data-view="report"] #folderCard { display: block !important; }
-  body[data-view]:not([data-view="oggi"]) #folderWarn, body[data-view]:not([data-view="oggi"]) #startCard, body[data-view]:not([data-view="oggi"]) #welcomeTips { display: none !important; }
+  body[data-view]:not([data-view="oggi"]) #folderWarn, body[data-view]:not([data-view="oggi"]) #startCard, body[data-view]:not([data-view="oggi"]) #welcomeTips, body[data-view]:not([data-view="oggi"]) #installBox { display: none !important; }
   body[data-view="qr"] #sheetCard, body[data-view="qr"] #places, body[data-view="qr"] #resetBox, body[data-view="qr"] #rulesCard, body[data-view="qr"] #sosCard { display: block !important; }
   body[data-view] #sosCard, body[data-view] #autoCard { display: none !important; }
   body[data-view="qr"] #sosCard, body[data-view="qr"] #autoCard { display: block !important; }
@@ -467,6 +469,10 @@
     <ol id="startList"></ol>
   </section>
 
+  <section class="card hidden noprint" id="installBox" style="border:2px solid #86efac;background:#f0fdf4;padding:12px 18px">
+    <b style="font-size:18px">📌 Vuoi Cartellino sul Desktop?</b> <span class="note">Lo apri con un doppio clic, come un programma.</span>
+    <div class="row" style="margin-top:8px"><button class="primary" id="installYes" type="button">📌 Sì, mettilo sul Desktop</button><button class="btn-small" id="installNo" type="button">No, grazie</button></div>
+  </section>
   <section class="card hidden noprint" id="welcomeTips" style="border:2px solid #93c5fd;background:#eff6ff">
     <h2 style="margin:0 0 6px;font-size:20px">👋 Benvenuto in Cartellino: 3 cose e sai tutto</h2>
     <ol style="margin:0 0 10px;padding-left:22px;font-size:17px;line-height:1.7">
@@ -4788,7 +4794,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612271415"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612271459"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5730,6 +5736,23 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
     saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), benvenuto: true });
     renderWelcome();
   };
+  // 📌 SUL DESKTOP (27/12/2026): il browser non permette di farlo senza un tocco; Cartellino lo propone da solo,
+  // un tocco e l'icona va sul Desktop. Non si ripropone se e' gia' installato o se si e' detto "No, grazie".
+  let installEvt = null;
+  const installed = () => { try { return window.matchMedia("(display-mode: standalone)").matches || localStorage.getItem("cartellino.desktop") === "si"; } catch { return false; } };
+  function renderInstall() {
+    let no = false;
+    try { no = localStorage.getItem("cartellino.desktop") === "no"; } catch { /* niente */ }
+    $("installBox").classList.toggle("hidden", !installEvt || installed() || no || !state.key);
+  }
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; renderInstall(); });
+  window.addEventListener("appinstalled", () => { try { localStorage.setItem("cartellino.desktop", "si"); } catch { /* niente */ } installEvt = null; renderInstall(); });
+  $("installYes").onclick = async () => {
+    if (!installEvt) return;
+    try { installEvt.prompt(); const r = await installEvt.userChoice; if (r && r.outcome === "accepted") localStorage.setItem("cartellino.desktop", "si"); } catch { /* niente */ }
+    installEvt = null; renderInstall();
+  };
+  $("installNo").onclick = () => { try { localStorage.setItem("cartellino.desktop", "no"); } catch { /* niente */ } renderInstall(); };
   // 🔍 CARATTERI GRANDI: un tocco, Cartellino se lo ricorda
   try { if (localStorage.getItem("cartellino.grande") === "1") document.body.classList.add("bigtext"); } catch { /* niente */ }
   $("bigTextBtn").onclick = () => {
@@ -7198,6 +7221,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
   }
   function renderToday() {
     try { renderWelcome(); } catch { /* niente */ }
+    try { renderInstall(); } catch { /* niente */ }
     try { renderGlobalFind(); } catch { /* niente */ }
     const card = $("todayCard");
     if (!card || !state.company || !state.key) { if (card) card.classList.add("hidden"); return; }
