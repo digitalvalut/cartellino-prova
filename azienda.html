@@ -535,6 +535,7 @@
       <label class="note">Cognome<br><input id="newCognome" autocomplete="off" style="width:150px"></label>
       <label class="note">Codice fiscale<br><input id="newCf" autocomplete="off" maxlength="20" style="width:190px;text-transform:uppercase"></label>
       <label class="note">Mansione<br><input id="newMansione" list="taskList" autocomplete="off" style="width:170px"></label>
+      <label class="note hidden" id="newSqBox">👥 Squadra<br><select id="newSq"></select></label>
       <button class="primary big" id="newInvite">➕ Crea e invia l'invito</button>
     </div>
     <div class="row" style="margin:6px 0;gap:18px">
@@ -561,6 +562,7 @@
     <input id="staffSearch" type="search" placeholder="🔍 Cerca un dipendente (nome o codice fiscale)" autocomplete="off" style="width:100%;max-width:520px;font-size:17px">
     <div class="letters" id="staffLetters" style="margin:8px 0 0"></div>
     <div class="chips" id="staffFilters"></div>
+    <div id="staffPlaceBox" class="hidden" style="margin:6px 0"><label class="note">📍 Dove timbra: <select id="staffPlace"></select></label></div>
     <div class="row noprint" id="staffTools" style="align-items:center;margin:4px 0 8px"></div>
     <div class="tablewrap"><table id="tStaff"></table></div>
   </section>
@@ -672,6 +674,7 @@
         <div class="row" style="align-items:center"><input id="sqName" maxlength="40" placeholder="Es. Cantieri Nord" style="width:240px"><button class="btn-small" id="sqAdd" type="button">➕ Aggiungi squadra</button></div>
         <p id="sqError" class="bad" style="min-height:1.1em;margin:4px 0"></p>
         <ul id="sqList" class="reglist" style="margin:0"></ul>
+        <p style="margin:8px 0 0"><button class="btn-small" id="sqByPlace" type="button">📍 Una squadra per ogni luogo</button> <span class="note">(es. 10 negozi: ognuno nella squadra del luogo dove timbra di più)</span></p>
       </details>
       <details id="moreRules" style="margin:4px 0 0"><summary class="note" style="cursor:pointer;font-weight:700">Altre regole (facoltative): orario di avviso, santo patrono, cosa vede il telefono, conti</summary>
       <div class="row" style="margin-top:8px;align-items:flex-end">
@@ -3403,15 +3406,25 @@ var qrcode = function() {
   }
 
   /** Firma ECDSA P-256 (r||s, 64 byte) su SHA-256 del payload, come nell'app. */
+  // Firme gia' verificate (stesso contenuto, stessa firma, stessa chiave): non si ricontrollano a ogni apertura.
+  // Il ricordo vale SOLO per lo stesso identico testo: un contenuto cambiato con la stessa firma viene ricontrollato (e scartato).
+  const VERIFIED = new Map();
   async function verifySignature(payload, signatureHex, publicKeyHex) {
+    const vk = String(publicKeyHex) + "|" + String(signatureHex);
+    if (VERIFIED.get(vk) === payload) return true;
+    const ok = await verifySignatureNow(payload, signatureHex, publicKeyHex);
+    if (ok) { if (VERIFIED.size > 400000) VERIFIED.clear(); VERIFIED.set(vk, payload); }
+    return ok;
+  }
+  const VKEYS = new Map(); // chiave del telefono gia' preparata (e' sempre la stessa per lo stesso telefono)
+  async function verifySignatureNow(payload, signatureHex, publicKeyHex) {
     try {
-      const key = await subtle.importKey(
-        "raw",
-        decompressP256(hexToBytes(publicKeyHex)),
-        { name: "ECDSA", namedCurve: "P-256" },
-        false,
-        ["verify"]
-      );
+      let key = VKEYS.get(publicKeyHex);
+      if (!key) {
+        key = await subtle.importKey("raw", decompressP256(hexToBytes(publicKeyHex)), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+        if (VKEYS.size > 50000) VKEYS.clear();
+        VKEYS.set(publicKeyHex, key);
+      }
       return await subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, hexToBytes(signatureHex), enc.encode(payload));
     } catch {
       return false;
@@ -3431,6 +3444,14 @@ var qrcode = function() {
    * I record ripetuti in più report (stesso id) vengono contati una volta sola.
    */
   async function processReports(contents) {
+    // Prima si controllano TUTTE le firme a gruppi, in parallelo (aziende grandi: molto piu' veloce);
+    // il controllo vero resta quello qui sotto, che trova il risultato gia' pronto.
+    {
+      const jobs = [];
+      for (const c of contents || []) for (const k of ["attendances", "leaveRequests", "corrections", "confirmations", "vehicles"])
+        for (const r of Array.isArray(c && c[k]) ? c[k] : []) if (r && typeof r.payload === "string" && typeof r.signature === "string" && typeof r.publicKey === "string") jobs.push(r);
+      for (let i = 0; i < jobs.length; i += 256) await Promise.all(jobs.slice(i, i + 256).map((r) => verifySignature(r.payload, r.signature, r.publicKey)));
+    }
     const attendances = [];
     const leaves = [];
     const corrections = [];
@@ -4404,14 +4425,23 @@ var qrcode = function() {
     return subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: enc.encode(companyKey.publicKeyHex), info: VAULT_INFO }, ikm, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   }
   /** Chiude a chiave i dati del datore (oggetto qualsiasi) in un testo da salvare nella cartella. */
+  // Copia dei dati COMPRESSA (v2, 27/12/2026): il registro e' testo ripetitivo -> molto piu' piccola (aziende grandi).
+  const canZip = () => typeof CompressionStream === "function" && typeof DecompressionStream === "function";
+  async function zipBytes(bytes, how) {
+    const stream = new Blob([bytes]).stream().pipeThrough(how === "zip" ? new CompressionStream("gzip") : new DecompressionStream("gzip"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  function b64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+  function unb64(str) { const s = atob(str); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
   async function sealVault(companyKey, company, data) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv }, await vaultKey(companyKey), enc.encode(JSON.stringify(data))));
+    const plain = enc.encode(JSON.stringify(data)), zip = canZip();
+    const ct = new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv }, await vaultKey(companyKey), zip ? await zipBytes(plain, "zip") : plain));
     return JSON.stringify({
-      format: VAULT_FORMAT, v: 1, savedAt: new Date().toISOString(),
+      format: VAULT_FORMAT, v: zip ? 2 : 1, savedAt: new Date().toISOString(),
       azienda: { name: String(company.name || ""), code: String(company.code || ""), color: String(company.color || ""), publicKeyHex: companyKey.publicKeyHex,
         recupero: company.recupero || null, recuperiVecchi: Array.isArray(company.recuperiVecchi) ? company.recuperiVecchi.slice(-20) : [], avvolta: company.avvolta || null },
-      iv: bytesToHex(iv), ct: bytesToHex(ct),
+      iv: bytesToHex(iv), ct: zip ? b64(ct) : bytesToHex(ct),
     });
   }
   /** Legge solo la parte in chiaro (di che azienda è) senza password. Errore se non è un file dei dati di Cartellino. */
@@ -4427,8 +4457,8 @@ var qrcode = function() {
     if (h.publicKeyHex !== companyKey.publicKeyHex) throw new Error("Password sbagliata per questi dati.");
     const v = JSON.parse(text);
     try {
-      const pt = await subtle.decrypt({ name: "AES-GCM", iv: hexToBytes(v.iv) }, await vaultKey(companyKey), hexToBytes(v.ct));
-      return JSON.parse(new TextDecoder().decode(pt));
+      const pt = new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: hexToBytes(v.iv) }, await vaultKey(companyKey), v.v === 2 ? unb64(v.ct) : hexToBytes(v.ct)));
+      return JSON.parse(new TextDecoder().decode(v.v === 2 ? await zipBytes(pt, "unzip") : pt));
     } catch {
       throw new Error("I dati della cartella sono rovinati o sono stati modificati.");
     }
@@ -4805,7 +4835,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612271625"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612271753"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5210,7 +5240,9 @@ var qrcode = function() {
         const report = L.parseReportFile(f.text);
         if (report.tenantId !== state.company.code) throw new Error(`È un report di un'altra azienda (${report.tenantId}).`);
         if (!state.key) { f.status = "warn|In attesa della password"; continue; }
-        const content = await L.decryptReport(report, state.key);
+        const mk = state.key.publicKeyHex + "|" + (f.key || f.name + "|" + f.text.length + "|" + f.text.slice(-48)); // vale SOLO per la stessa chiave dell'azienda
+        let content = state.openMemo && state.openMemo.get(mk);
+        if (!content) { content = await L.decryptReport(report, state.key); (state.openMemo = state.openMemo || new Map()).set(mk, content); } // gia' aperto: non si riapre
         const who = [content.lastName, content.firstName].filter(Boolean).join(" ");
         const n = (content.attendances || []).length + (content.leaveRequests || []).length;
         f.status = `ok|${f.archived ? "Dall'archivio" : "Aperto"}: ${who ? who + " (" + content.cf + ")" : content.cf} · ${n} registrazioni`;
@@ -5450,7 +5482,7 @@ var qrcode = function() {
       const left = pe[cf] && pe[cf].uscito;
       const todayShifts = state.shifts.filter((s) => s.cf === cf && s.date === today);
       const leaveToday = d.leaves.find((l) => l.cf === cf && covers(l, today));
-      const lastTask = [...d.attendances].filter((a) => a.cf === cf && a.valid && a.task).sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
+      const lastTask = attOf(cf).filter((a) => a.valid && a.task).pop();
       let st;
       if (left) st = `<span class="pill bad">Non lavora più qui</span>`;
       else if (leaveToday) st = `<span class="pill ${leaveToday.type === "MALATTIA" ? "bad" : "ok"}">Oggi: ${esc(LEAVE_LABEL[leaveToday.type] || leaveToday.type)}</span>`;
@@ -5546,14 +5578,19 @@ var qrcode = function() {
     const leaves = d.leaves.filter((l) => L.leaveDaysInMonth(l.startDate, l.endDate, m) > 0);
     const totalMin = summary.reduce((s, r) => s + r.minutes, 0);
     const pe = people();
-    const issues = [...d.issues, ...d.attendances.filter((a) => pe[a.cf] && pe[a.cf].uscito && a.timestamp > pe[a.cf].uscito)
-      .map((a) => ({ cf: a.cf, id: a.id, text: `Timbratura del ${fmtDate(a.date)} ${a.time} fatta DOPO l'uscita dall'azienda.` }))];
+    // AVVISI RAGGRUPPATI (27/12/2026): mai una valanga di righe uguali (aziende grandi): una riga per luogo / per persona
+    const issues = [...d.issues];
+    const after = new Map(), noQr = new Map(), lost = new Map();
     const knownPlaces = new Set(loadPlaces().map((p) => p.id));
     for (const a of d.attendances) {
+      if (pe[a.cf] && pe[a.cf].uscito && a.timestamp > pe[a.cf].uscito) after.set(a.cf, (after.get(a.cf) || 0) + 1);
       if (!a.valid) continue;
-      if (a.place && a.place.id && !knownPlaces.has(a.place.id)) issues.push({ cf: a.cf, id: a.id, text: `${a.type} del ${fmtDate(a.date)} ${a.time} nel luogo "${a.place.nome}", che non è (più) tra i tuoi luoghi.` });
-      if (!a.place && state.company.soloQr) issues.push({ cf: a.cf, id: a.id, text: `${a.type} del ${fmtDate(a.date)} ${a.time} fatta SENZA il QR del luogo.` });
+      if (a.place && a.place.id && !knownPlaces.has(a.place.id)) { const g = lost.get(a.place.id) || { nome: a.place.nome, n: 0, cfs: new Set() }; g.n++; g.cfs.add(a.cf); lost.set(a.place.id, g); }
+      if (!a.place && state.company.soloQr) noQr.set(a.cf, (noQr.get(a.cf) || 0) + 1);
     }
+    for (const [cf, n] of after) issues.push({ cf, id: "dopo:" + cf, key: "dopo:" + cf, text: `${n} ${n === 1 ? "timbratura fatta" : "timbrature fatte"} DOPO l'uscita dall'azienda.` });
+    for (const [pid, g] of lost) issues.push({ cf: "", id: "luogo:" + pid, key: "luogo:" + pid, text: `🏢 ${g.n} ${g.n === 1 ? "timbratura" : "timbrature"} (${g.cfs.size} ${g.cfs.size === 1 ? "dipendente" : "dipendenti"}) nel luogo "${g.nome}", che non è più tra i tuoi luoghi. Se l'hai tolto per sbaglio, rimettilo in Impostazioni.` });
+    for (const [cf, n] of noQr) issues.push({ cf, id: "noqr:" + cf, key: "noqr:" + cf, text: `${n} ${n === 1 ? "timbratura fatta" : "timbrature fatte"} SENZA il QR del luogo.` });
     for (let k = issues.length - 1; k >= 0; k--) if (isSeen(issueKey(issues[k]))) issues.splice(k, 1); // "Ho visto": non si ripete
     const problems = issues.length;
     try { renderMonthCheck(m, shifts, issues); } catch { $("monthCheck").innerHTML = ""; }
@@ -5663,7 +5700,7 @@ var qrcode = function() {
   function tooLong(c) {
     try {
       const day = L.romeDate(c.time), t = Date.parse(c.time);
-      const ins = state.data.attendances.filter((a) => a.cf === c.cf && a.type === "ENTRATA" && L.romeDate(a.timestamp) === day && Date.parse(a.timestamp) < t);
+      const ins = attOf(c.cf).filter((a) => a.type === "ENTRATA" && L.romeDate(a.timestamp) === day && Date.parse(a.timestamp) < t);
       if (!ins.length) return false;
       const first = Math.min(...ins.map((a) => Date.parse(a.timestamp)));
       const ore = Number((people()[c.cf] || {}).oreGiorno) || L.normalizeRules(loadJson("cartellino.orario")).oreGiorno || 8;
@@ -5844,7 +5881,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
   // "Va bene così" / "Ho visto": l'avviso sparisce ma NIENTE si cancella (resta scritto che il datore l'ha visto).
   const isSeen = (k) => !!decisions()["visto:" + k];
   const shiftKey = (s) => `t:${s.cf}|${s.date}|${s.in}|${s.out}|${s.anomaly}`;
-  const issueKey = (i) => `i:${i.cf}|${i.id || ""}|${i.text}`;
+  const issueKey = (i) => (i.key ? `i:${i.key}` : `i:${i.cf}|${i.id || ""}|${i.text}`);
   function monthChecks(m, shifts, issues) {
     const d = state.data, dec = decisions(), pe = people(), shown = (cf) => !(pe[cf] && pe[cf].nascosto) && inSq(cf);
     const name = (cf) => esc(d.names.get(cf) || cf);
@@ -7201,7 +7238,23 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     $("personCard").classList.remove("hidden");
   }
   window.__cartellinoPerson = (cf) => openPerson(cf); // test automatici
-  $("staffSearch").addEventListener("input", () => renderStaff());
+  { let t = null; $("staffSearch").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => renderStaff(), 250); }); } // aspetta che si finisca di scrivere
+  $("staffPlace").onchange = () => { state.staffPlace = $("staffPlace").value; renderStaff(); };
+  /** Per ogni dipendente il LUOGO dove timbra l'entrata piu' spesso (ultimi 60 giorni; i mezzi non contano). */
+  function mainPlaces() {
+    const d = state.data;
+    if (!d) return {};
+    if (state.mainPlacesFor === d) return state.mainPlacesMap;
+    const from = new Date(Date.now() - 60 * 86400000).toISOString(), cnt = {};
+    for (const a of d.attendances) {
+      if (!a.valid || a.type !== "ENTRATA" || !a.place || !a.place.nome || a.place.tipo === "mezzo" || String(a.timestamp) < from) continue;
+      const c = (cnt[a.cf] = cnt[a.cf] || {}); c[a.place.nome] = (c[a.place.nome] || 0) + 1;
+    }
+    const out = {};
+    for (const [cf, c] of Object.entries(cnt)) out[cf] = Object.entries(c).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))[0][0];
+    state.mainPlacesFor = d; state.mainPlacesMap = out;
+    return out;
+  }
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-sletter]"); if (!b) return; state.staffLetter = state.staffLetter === b.dataset.sletter ? "" : b.dataset.sletter; renderStaff(); });
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-sendone]");
@@ -7250,12 +7303,12 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     const today = romeToday();
     const d = state.data;
     const dec = decisions();
-    const punches = d ? d.attendances.filter((a) => a.cf === cf && a.valid && a.date === today).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp))) : [];
+    const punches = d ? attOf(cf).filter((a) => a.valid && a.date === today) : [];
     const manual = manuals().filter((m) => m.cf === cf && m.date === today);
     const leave = d ? d.leaves.find((l) => l.cf === cf && l.valid && l.startDate <= today && l.endDate >= today && !(dec[l.id] && dec[l.id].esito === "RIFIUTATA")) : null;
     if (!punches.length && d) {
       // turno di notte: entrato ieri sera, ancora al lavoro dopo mezzanotte (fino a 12 ore dall'entrata)
-      const prev = d.attendances.filter((a) => a.cf === cf && a.valid && a.date < today).sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))[0];
+      const prev = attOf(cf).filter((a) => a.valid && a.date < today).pop();
       const age = prev ? Date.now() - Date.parse(prev.timestamp) : Infinity;
       if (prev && prev.type === "ENTRATA" && age >= 0 && age < 12 * 3600000) {
         const where = whereHtml(prev);
@@ -7403,9 +7456,13 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
   }
   function renderSquadre() {
     const list = squadre(), m = mySq(), pe = people();
+    if ($("sqByPlace")) $("sqByPlace").insertAdjacentHTML && ($("sqUndoBox") || $("sqByPlace").parentElement.insertAdjacentHTML("afterend", '<p id="sqUndoBox" style="margin:6px 0 0"></p>'));
+    if ($("sqUndoBox")) $("sqUndoBox").innerHTML = state.lastBulk && Date.now() - state.lastBulk.at < 120000 ? `<button class="btn-small" type="button" data-squndo="1">↩️ Annulla l'ultima sistemazione delle squadre</button>` : "";
     $("sqList").innerHTML = list.map((q) => { const n = Object.values(pe).filter((v) => v && v.squadra === q && !v.eliminato).length;
       return `<li>👥 <b>${esc(q)}</b> <span class="note">(${n} ${n === 1 ? "dipendente" : "dipendenti"})</span> <button class="btn-small" data-sqdel="${esc(q)}">Togli</button></li>`; }).join("") || '<li class="note">Nessuna squadra.</li>';
     $("sqBar").classList.toggle("hidden", !list.length || !state.key);
+    $("newSqBox").classList.toggle("hidden", !list.length);
+    { const keep = $("newSq").value || m; $("newSq").innerHTML = `<option value="">nessuna</option>${list.map((q) => `<option value="${esc(q)}" ${keep === q ? "selected" : ""}>${esc(q)}</option>`).join("")}`; }
     $("sqMine").innerHTML = `<option value="">Tutte le squadre</option>${list.map((q) => `<option value="${esc(q)}" ${m === q ? "selected" : ""}>${esc(q)}</option>`).join("")}`;
     document.body.classList.toggle("sq-on", !!m);
   }
@@ -7429,6 +7486,21 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     logAdd(`👥 Tolta la squadra "${q}"`);
     renderSquadre(); safeRender(); try { renderToday(); } catch { /* niente */ }
   });
+  $("sqByPlace").onclick = () => {
+    const mainP = mainPlaces(), pe = people();
+    const active = Object.entries(pe).filter(([cf, v]) => v && v.invito && !v.eliminato && !v.uscito && mainP[cf]);
+    if (!active.length) { $("sqError").textContent = "Servono prima delle timbrature con i cartelli dei luoghi."; return; }
+    const by = {}; for (const [cf] of active) (by[mainP[cf]] = by[mainP[cf]] || []).push(cf);
+    const names = Object.keys(by).sort((a, b) => a.localeCompare(b, "it"));
+    if (!confirm(`Creo ${names.length} squadre, una per luogo, e ci metto ${active.length} dipendenti:\n\n${names.map((n) => `• ${n}: ${by[n].length}`).join("\n")}\n\nChi non ha ancora timbrato resta senza squadra. Va bene?`)) return;
+    state.lastBulk = { at: Date.now(), prev: Object.fromEntries(active.map(([cf, v]) => [cf, v.squadra || ""])), prevSquadre: squadre() };
+    saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), squadre: [...new Set([...squadre(), ...names])] });
+    for (const n of names) for (const cf of by[n]) pe[cf] = { ...pe[cf], squadra: n };
+    saveJson(PEOPLE_STORE, pe);
+    logAdd(`📍 Una squadra per ogni luogo: ${names.length} squadre, ${active.length} dipendenti`);
+    $("sqError").textContent = "";
+    renderSquadre(); renderStaff(); safeRender(); try { renderToday(); } catch { /* niente */ }
+  };
   $("sqMine").onchange = () => {
     try { localStorage.setItem("cartellino.miasquadra", $("sqMine").value); } catch { /* niente */ } // solo QUESTO computer
     logAdd(`👥 Un computer ora gestisce: ${$("sqMine").value ? `"${$("sqMine").value}"` : "tutte le squadre"}`, { red: true });
@@ -7444,6 +7516,18 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     renderSquadre(); safeRender(); try { renderToday(); } catch { /* niente */ }
   });
   window.__cartellinoSquadre = { list: () => squadre(), mine: () => mySq() }; // test automatici
+  /** Timbrature di UNA persona (indice fatto una volta sola per ogni caricamento: con 1000 dipendenti e' molto piu' veloce). */
+  function attOf(cf) {
+    const d = state.data;
+    if (!d) return [];
+    if (state.attIdxFor !== d) {
+      const idx = new Map();
+      for (const a of d.attendances) { let l = idx.get(a.cf); if (!l) idx.set(a.cf, (l = [])); l.push(a); }
+      for (const l of idx.values()) l.sort((x, y) => String(x.timestamp).localeCompare(String(y.timestamp)));
+      state.attIdx = idx; state.attIdxFor = d;
+    }
+    return state.attIdx.get(cf) || [];
+  }
   /** Ricerca unica: l'elenco dei nomi per il suggerimento, e il nome scelto apre la sua cartella. */
   function staffNames() {
     const pe = people(), out = new Map();
@@ -7972,6 +8056,10 @@ Digital Valut non ne ha una copia.</p>
     if (!state.key || !state.company) return;
     await safePull(); // SEMPRE prima si prende quello che c'e' online (anche di altri computer accesi), poi si salva: mai sovrascrivere
     const text = await L.sealVault(state.key, state.company, snapshot());
+    if (text.length > 1750 * 1024) { // mai un blocco silenzioso: si dice chiaro (la copia sul computer resta)
+      SAFE.error = "La copia online è diventata troppo grande: i dati restano su questo computer. Chiama Digital Valut (info@digitalvalut.it).";
+      renderFolder(); return;
+    }
     await safePost(await L.safeSaveRequest(state.key, state.company.code, "dati", text), "salva");
     SAFE.savedAt = new Date(); SAFE.error = "";
     renderFolder();
@@ -8143,6 +8231,7 @@ Digital Valut non ne ha una copia.</p>
       bar.textContent = "📴 Senza internet: lavori normalmente, tutto resta su questo computer. Le novità degli altri arrivano appena torna internet.";
       return;
     }
+    if (SAFE.error && /troppo grande/.test(SAFE.error)) { bar.className = "bad noprint"; bar.textContent = "⚠️ " + SAFE.error; return; }
     if (SAFE.savedAt && !SAFE.error && !(FOLDER.ok && !FOLDER.error)) {
       bar.className = "ok noprint";
       bar.textContent = `☁️ Tutto al sicuro online · ${SAFE.savedAt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`;
@@ -8371,7 +8460,13 @@ Digital Valut non ne ha una copia.</p>
     $("staffLetters").innerHTML = all.length > 12 ? [...lettersSet].sort().map((c) => `<button type="button" data-sletter="${c}" class="${state.staffLetter === c ? "on" : ""}">${c}</button>`).join("")
       + (state.staffLetter ? ` <button type="button" data-sletter="">✕ Tutte</button>` : "") : "";
     const prevM = (() => { const t = romeToday(); return new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7); })();
+    // 📍 dove timbra di piu' ciascuno (es. 10 supermercati): si sceglie il luogo e si vedono solo quelli
+    const mainP = mainPlaces(), placeNames = [...new Set(Object.values(mainP))].sort((a, b) => a.localeCompare(b, "it"));
+    if (state.staffPlace && !placeNames.includes(state.staffPlace)) state.staffPlace = "";
+    $("staffPlaceBox").classList.toggle("hidden", placeNames.length < 2);
+    $("staffPlace").innerHTML = `<option value="">tutti i luoghi</option>${placeNames.map((n) => `<option value="${esc(n)}" ${state.staffPlace === n ? "selected" : ""}>${esc(n)}</option>`).join("")}`;
     const pass = ([cf, v]) => {
+      if (state.staffPlace && mainP[cf] !== state.staffPlace) return false;
       if (q && !`${v.invito.cognome} ${v.invito.nome} ${v.invito.nome} ${v.invito.cognome} ${cf}`.toLowerCase().includes(q)) return false;
       if (state.staffLetter && !String(v.invito.cognome || "").toUpperCase().startsWith(state.staffLetter)) return false;
       if (!sf) return true;
@@ -8539,28 +8634,36 @@ Digital Valut non ne ha una copia.</p>
       let err = cf ? L.checkEmployee(data) : "Manca il codice fiscale.";
       if (!err && sqIn && !sqOk) err = `La squadra "${sqIn}" non c'è: creala prima in Impostazioni (o lascia la colonna vuota).`;
       if (!err && seen.has(cf)) err = "Ripetuto nell'elenco.";
-      if (!err && pe[cf] && pe[cf].invito && !pe[cf].eliminato) err = "C'è già.";
+      if (cf && pe[cf] && pe[cf].invito && !pe[cf].eliminato) {
+        // gia' registrato: se nella riga c'e' una squadra, si sposta SOLO di squadra (resto invariato)
+        const sqAny = c.map((x) => squadre().find((q) => q.toLowerCase() === x.toLowerCase())).find(Boolean);
+        if (sqAny && !seen.has(cf)) { seen.add(cf); out.push({ line, data: { cognome: pe[cf].invito.cognome, nome: pe[cf].invito.nome, cf, mansione: pe[cf].invito.mansione || "", squadra: sqAny }, err: "", upd: true }); continue; }
+        err = "C'è già (per cambiargli squadra, scrivi anche il nome della squadra).";
+      }
       if (cf) seen.add(cf);
       out.push({ line, data, err });
     }
     return out;
   }
   $("bulkCheck").onclick = () => {
-    const rows = bulkParse(), ok = rows.filter((r) => !r.err);
+    const rows = bulkParse(), ok = rows.filter((r) => !r.err && !r.upd), mv = rows.filter((r) => r.upd);
     const room = state.planMax ? Math.max(0, state.planMax - activeStaffCount()) : Infinity;
-    $("bulkResult").innerHTML = rows.length ? `<ul class="reglist">${rows.map((r) => `<li class="${r.err ? "red" : ""}">${r.err ? "❌" : "✅"} ${esc(L.normalizeName(r.data.cognome))} ${esc(L.normalizeName(r.data.nome))} · ${esc(r.data.cf)}${r.data.mansione ? " · " + esc(r.data.mansione) : ""}${r.data.squadra ? " · 👥 " + esc(r.data.squadra) : ""}${r.err ? ` — <b>${esc(r.err)}</b>` : ""}</li>`).join("")}</ul>`
-      + `<p><b>${ok.length}</b> da aggiungere${rows.length - ok.length ? ` · ${rows.length - ok.length} con un errore (correggili nella casella sopra e premi di nuovo Controlla)` : ""}.${ok.length > room ? ` <span class="bad">Il tuo piano ne permette ancora ${room}: chiama Digital Valut per aggiungerne altri.</span>` : ""}</p>`
+    $("bulkResult").innerHTML = rows.length ? `<ul class="reglist">${rows.map((r) => `<li class="${r.err ? "red" : ""}">${r.err ? "❌" : r.upd ? "🔁" : "✅"} ${esc(L.normalizeName(r.data.cognome))} ${esc(L.normalizeName(r.data.nome))} · ${esc(r.data.cf)}${r.data.mansione ? " · " + esc(r.data.mansione) : ""}${r.data.squadra ? " · 👥 " + esc(r.data.squadra) : ""}${r.err ? ` — <b>${esc(r.err)}</b>` : ""}</li>`).join("")}</ul>`
+      + `<p><b>${ok.length}</b> da aggiungere${mv.length ? ` · <b>${mv.length}</b> già registrati da spostare di squadra` : ""}${rows.length - ok.length ? ` · ${rows.length - ok.length} con un errore (correggili nella casella sopra e premi di nuovo Controlla)` : ""}.${ok.length > room ? ` <span class="bad">Il tuo piano ne permette ancora ${room}: chiama Digital Valut per aggiungerne altri.</span>` : ""}</p>`
       : '<p class="note">Incolla prima l\'elenco.</p>';
-    $("bulkAdd").classList.toggle("hidden", !ok.length || ok.length > room);
-    $("bulkAdd").textContent = `➕ Aggiungi ${ok.length} ${ok.length === 1 ? "dipendente" : "dipendenti"}`;
+    $("bulkAdd").classList.toggle("hidden", (!ok.length && !mv.length) || ok.length > room);
+    $("bulkAdd").textContent = [ok.length ? `➕ Aggiungi ${ok.length} ${ok.length === 1 ? "dipendente" : "dipendenti"}` : "", mv.length ? `👥 Sposta ${mv.length} di squadra` : ""].filter(Boolean).join(" e ");
   };
   $("bulkAdd").onclick = () => {
-    const ok = bulkParse().filter((r) => !r.err), pe = people(), at = new Date().toISOString();
+    const all = bulkParse(), ok = all.filter((r) => !r.err && !r.upd), mv = all.filter((r) => r.upd), pe = people(), at = new Date().toISOString();
+    for (const r of mv) pe[r.data.cf] = { ...pe[r.data.cf], squadra: r.data.squadra };
     for (const r of ok) pe[r.data.cf] = { ...(pe[r.data.cf] || {}), eliminato: false, ...(r.data.squadra ? { squadra: r.data.squadra } : {}), invito: { at, nome: L.normalizeName(r.data.nome), cognome: L.normalizeName(r.data.cognome), mansione: r.data.mansione.replace(/\s+/g, " ").trim() } };
     saveJson(PEOPLE_STORE, pe);
-    logAdd(`📥 Aggiunti ${ok.length} dipendenti da un elenco (Excel)`);
+    if (ok.length) logAdd(`📥 Aggiunti ${ok.length} dipendenti da un elenco (Excel)`);
+    if (mv.length) logAdd(`👥 ${mv.length} dipendenti spostati di squadra da un elenco (Excel)`);
     $("bulkText").value = ""; $("bulkAdd").classList.add("hidden");
-    $("bulkResult").innerHTML = `<p class="ok">✅ Aggiunti ${ok.length}. Ora stampa i loro inviti: <b>🖨️ Stampa gli inviti</b> qui sotto.</p>`;
+    $("bulkResult").innerHTML = `<p class="ok">✅ ${[ok.length ? `Aggiunti ${ok.length}` : "", mv.length ? `spostati di squadra ${mv.length}` : ""].filter(Boolean).join(", ")}.${ok.length ? " Ora stampa i loro inviti: <b>🖨️ Stampa gli inviti</b> qui sotto." : ""}</p>`;
+    try { renderSquadre(); } catch { /* niente */ }
     renderStaff();
   };
   // ---------------------------------------------------------- INVITI DI TUTTI SU UN FOGLIO (da tagliare)
@@ -8595,6 +8698,7 @@ Digital Valut non ne ha una copia.</p>
     const pe = people(), prev = state.lastBulk.prev;
     for (const [cf, q] of Object.entries(prev)) { const v = pe[cf] || {}; if (q) v.squadra = q; else delete v.squadra; pe[cf] = v; }
     saveJson(PEOPLE_STORE, pe);
+    if (state.lastBulk.prevSquadre) saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), squadre: state.lastBulk.prevSquadre });
     logAdd(`↩️ Annullato "Metti nella squadra" (${Object.keys(prev).length} dipendenti rimessi com'erano)`, { red: true });
     state.lastBulk = null;
     renderSquadre(); renderStaff(); safeRender();
@@ -8636,6 +8740,7 @@ Digital Valut non ne ha una copia.</p>
       sabato: $("newSabato").checked,
       invito: { at: new Date().toISOString(), nome: L.normalizeName(data.nome), cognome: L.normalizeName(data.cognome), mansione: data.mansione.replace(/\s+/g, " ").trim() } };
     if (!prev.mansione) delete pe[data.cf].mansione;
+    if ($("newSq").value && squadre().includes($("newSq").value)) pe[data.cf].squadra = $("newSq").value; // 👥 subito nella sua squadra
     saveJson(PEOPLE_STORE, pe);
     for (const id of ["newNome", "newCognome", "newCf", "newMansione"]) $(id).value = "";
     $("newNoPhone").checked = false;
@@ -8704,7 +8809,7 @@ Digital Valut non ne ha una copia.</p>
     renderSheet();
     if (state.contents.length) await recompute();
   };
-  window.__cartellinoStaff = { renderStaff }; // usato dai test automatici
+  window.__cartellinoStaff = { renderStaff, mainPlaces, setPlace: (n) => { state.staffPlace = n; renderStaff(); } }; // usato dai test automatici
 
   // Area azienda aperta dal sito: copia per usarla anche senza internet (aperta da file: non serve)
   if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => undefined);
