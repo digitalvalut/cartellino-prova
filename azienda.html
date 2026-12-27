@@ -232,6 +232,8 @@
   .outbox h3 { margin: 0 0 8px; font-size: 17px; }
   .madeby { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 28px; color: var(--ink2); font-size: 13px; }
   .madeby img { width: 34px; height: 34px; }
+  .sqbar { margin: 0 0 8px; font-weight: 700; } .sqbar select { font-size: 16px; font-weight: 700; margin-left: 6px; }
+  .sqnote { display: none; } body.sq-on .sqnote { display: inline; }
   .gfind { margin: 0 0 10px; } .gfind input { width: 100%; max-width: 520px; font-size: 17px; }
   .pcal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 420px; margin: 6px 0 4px; }
   .pcal div { text-align: center; padding: 6px 0; border-radius: 8px; font-size: 14px; background: #f1f5f9; }
@@ -325,6 +327,7 @@
   <a id="helpBtn" class="help" href="https://digitalvalut.github.io/cartellino/guida.pdf" target="_blank" rel="noopener" title="Apre la guida con le foto di ogni pagina (serve internet; la stessa guida è anche sul Desktop, cartella &quot;Cartellino - guida e fogli&quot;)"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span class="lbl">Aiuto</span></a>
 </nav>
 <main>
+  <div class="sqbar noprint hidden" id="sqBar"><label>👥 Su questo computer gestisco: <select id="sqMine"></select></label></div>
   <div class="gfind noprint hidden" id="gFindBar"><input id="gFind" list="gFindList" type="search" placeholder="🔎 Cerca un operaio e apri la sua cartella" autocomplete="off"><datalist id="gFindList"></datalist></div>
   <div id="saveBar" class="hidden noprint"></div>
   <section class="card hidden" id="errorBox" role="alert" style="border-color:#fca5a5;background:#fef2f2">
@@ -519,7 +522,7 @@
     <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>I tuoi dipendenti <span id="planInfo" class="note" style="font-weight:600"></span></h2>
     <details id="bulkStaff" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0">
     <summary style="cursor:pointer;font-weight:800;font-size:17px">📥 Aggiungi tanti dipendenti insieme (da Excel)</summary>
-    <p class="muted">In Excel seleziona le colonne <b>Cognome · Nome · Codice fiscale · Mansione</b> (una persona per riga), copia e incolla qui sotto.</p>
+    <p class="muted">In Excel seleziona le colonne <b>Cognome · Nome · Codice fiscale · Mansione</b> (e, se usi le squadre, <b>Squadra</b>), una persona per riga: copia e incolla qui sotto.</p>
     <textarea id="bulkText" rows="6" style="width:100%;font-family:Consolas,monospace" placeholder="Rossi&#9;Mario&#9;RSSMRA80A01H501U&#9;Muratore&#10;Bianchi&#9;Luca&#9;BNCLCU85M10F205H&#9;Autista"></textarea>
     <div class="row" style="align-items:center;margin-top:6px"><button class="btn-small" id="bulkCheck" type="button">🔎 Controlla</button><button class="primary btn-small hidden" id="bulkAdd" type="button">➕ Aggiungi</button></div>
     <div id="bulkResult" style="margin-top:6px"></div>
@@ -664,6 +667,12 @@
         <label class="note">✉️ <b>Email del consulente</b><br><input id="ruleEmail" type="email" placeholder="nome@esempio.it" style="width:260px"></label>
       </div>
       <p id="ruleEmailError" class="bad" style="min-height:1.2em;margin:6px 0 0"></p>
+      <details id="squadreBox" style="margin:4px 0 8px"><summary class="note" style="cursor:pointer;font-weight:700">👥 Squadre (facoltative): per dividere i dipendenti tra più amministrativi</summary>
+        <p class="note" style="margin:6px 0">Crea le squadre, poi nella cartella di ogni dipendente scegli la sua. Su ogni computer, in alto, si sceglie quale squadra gestire. Senza squadre tutto resta com'è.</p>
+        <div class="row" style="align-items:center"><input id="sqName" maxlength="40" placeholder="Es. Cantieri Nord" style="width:240px"><button class="btn-small" id="sqAdd" type="button">➕ Aggiungi squadra</button></div>
+        <p id="sqError" class="bad" style="min-height:1.1em;margin:4px 0"></p>
+        <ul id="sqList" class="reglist" style="margin:0"></ul>
+      </details>
       <details id="moreRules" style="margin:4px 0 0"><summary class="note" style="cursor:pointer;font-weight:700">Altre regole (facoltative): orario di avviso, santo patrono, cosa vede il telefono, conti</summary>
       <div class="row" style="margin-top:8px;align-items:flex-end">
         <label class="note">⏰ Avvisami se a quest'ora qualcuno non è ancora arrivato<br><input id="ruleAlert" type="time" style="width:120px"> <span class="muted">(vuoto = nessun avviso)</span></label>
@@ -695,6 +704,8 @@
     <div class="row noprint" id="sendRow" style="align-items:center;margin:4px 0 14px">
       <button class="primary big" id="sendBtn">✉️ Manda TUTTO al consulente</button>
       <button id="pdfBtn">🖨️ Stampa il mese</button>
+      <span class="note" id="sentInfo"></span>
+      <span class="note sqnote">👥 Il file per il consulente e la stampa del mese sono sempre di <b>tutta l'azienda</b>.</span>
     </div>
     <details class="noprint" id="otherFormats" style="margin:0 0 6px"><summary class="note" style="cursor:pointer">Altri formati (Excel, file paghe)</summary>
       <button class="btn-small" id="xlsxBtn">📊 Scarica Excel</button>
@@ -4794,7 +4805,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612271459"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612271625"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4816,7 +4827,7 @@ var qrcode = function() {
 
   // ---------------------------------------------------------- dati salvati su questo PC (niente di segreto)
   const load = () => { try { return JSON.parse(localStorage.getItem(STORE) || "null"); } catch { return null; } };
-  const save = (c) => { try { localStorage.setItem(STORE, JSON.stringify(c)); } catch { /* il browser non salva: si rifà al prossimo avvio */ } scheduleVault(); };
+  const save = (c) => { try { if (c) c._agg = new Date().toISOString(); localStorage.setItem(STORE, JSON.stringify(c)); } catch { /* il browser non salva: si rifà al prossimo avvio */ } scheduleVault(); };
   const params = new URLSearchParams(location.search);
   const appUrl = (params.get("app") || DEFAULT_APP_URL).replace(/\/?$/, "/");
   const licenzeUrl = params.get("licenze") || DEFAULT_LICENZE_URL;
@@ -5323,7 +5334,7 @@ var qrcode = function() {
     const today = ymd(new Date());
     const thisMonth = today.slice(0, 7);
     const cfs = [...new Set([...d.names.keys(), ...d.attendances.map((a) => a.cf), ...d.leaves.map((l) => l.cf)])]
-      .filter((cf) => !(pe[cf] && pe[cf].nascosto))
+      .filter((cf) => !(pe[cf] && pe[cf].nascosto) && inSq(cf))
       .sort((a, b) => (d.names.get(a) || a).localeCompare(d.names.get(b) || b));
     const nameOf = (cf) => d.names.get(cf) || cf;
     const summary = new Map(L.monthlySummary(state.shifts, d.leaves, m).map((r) => [r.cf, r]));
@@ -5331,7 +5342,7 @@ var qrcode = function() {
     // ---- Da fare
     const urgentLimit = ymd(new Date(Date.now() + 7 * 86400000));
     const isUrgent = (l) => l.startDate <= urgentLimit;
-    const shown = (cf) => !(pe[cf] && pe[cf].nascosto); // "Tolto dall'elenco": fuori da tutto il Cruscotto
+    const shown = (cf) => !(pe[cf] && pe[cf].nascosto) && inSq(cf); // "Tolto dall'elenco" o altra squadra: fuori dal Cruscotto
     const pending = d.leaves.filter((l) => l.valid && shown(l.cf) && !dec[l.id]).sort((a, b) => (isUrgent(b) - isUrgent(a)) || a.startDate.localeCompare(b.startDate));
     const decided = d.leaves.filter((l) => l.valid && shown(l.cf) && dec[l.id]).sort((a, b) => (dec[b.id].at || "").localeCompare(dec[a.id].at || "")).slice(0, 5);
     const monthStart = thisMonth + "-01";
@@ -5529,6 +5540,7 @@ var qrcode = function() {
     const m = state.month, d = state.data;
     try { renderVehicles(m); } catch { /* niente */ }
     try { renderRegistro(m); } catch { /* niente */ }
+    try { renderSentInfo(); } catch { /* niente */ }
     const shifts = state.shifts.filter((s) => s.date.startsWith(m));
     const summary = L.monthlySummary(state.shifts, countedLeaves(), m, rules(), state.permits);
     const leaves = d.leaves.filter((l) => L.leaveDaysInMonth(l.startDate, l.endDate, m) > 0);
@@ -5562,7 +5574,7 @@ var qrcode = function() {
       const nWarn = summary.filter((r) => r.anomalies).length, nAbs = summary.filter((r) => r.ferie || r.malattia || r.sindacale || r.altri || r.perOre).length, mf = state.mFilter || "";
       $("mChips").innerHTML = summary.length > 3 ? [["", "Tutti"], ["warn", `⚠️ Solo da sistemare (${nWarn})`], ["abs", `🏖️ Con assenze (${nAbs})`]]
         .map(([k, t]) => `<button type="button" class="chip${mf === k ? " on" : ""}" data-mfilter="${k}">${t}</button>`).join(" ") : "";
-      const shown = summary.filter((r) => mPass(r.name) && (mf !== "warn" || r.anomalies) && (mf !== "abs" || r.ferie || r.malattia || r.sindacale || r.altri || r.perOre));
+      const shown = summary.filter((r) => mPass(r.name) && inSq(r.cf) && (mf !== "warn" || r.anomalies) && (mf !== "abs" || r.ferie || r.malattia || r.sindacale || r.altri || r.perOre));
       const rows = shown.map((r) => ({ cls: r.anomalies ? "anom" : "", cells: [`<a href="#" data-person="${esc(r.cf)}"><b>${esc(r.name)}</b></a>${r.anomalies ? ` <span class="pill warn" title="turni da controllare">⚠️ ${r.anomalies}</span>` : ""}`, r.days, L.formatMinutes(r.minutes),
         r.str ? `<b>${L.formatMinutes(r.str)}</b>` : "", r.ferie || "", r.malattia || "", [r.sindacale + r.altri || "", r.perOre ? L.formatMinutes(r.perOre) + " h" : ""].filter(Boolean).join(" · "), confirmCell(confirmOf(r.cf, m))] }));
       // semplicità: le colonne vuote per tutti (es. nessuna malattia nel mese) non si mostrano
@@ -5572,7 +5584,7 @@ var qrcode = function() {
 
     table($("tDetail"),
       [{ t: "Data" }, { t: "Dipendente" }, { t: "Entrata" }, { t: "Uscita" }, { t: "Ore", num: 1 }, { t: "Mansione" }, { t: "Luogo" }, { t: "Note" }],
-      shifts.filter((s) => mPass(s.name)).map((s) => ({ cls: s.anomaly ? "anom" : "", cells: [fmtDate(s.date), esc(s.name), esc(s.in), esc(s.out), L.formatMinutes(s.minutes), esc(s.task), placeCell(s) + outWhy(s) + vehChips(s),
+      shifts.filter((s) => mPass(s.name) && inSq(s.cf)).map((s) => ({ cls: s.anomaly ? "anom" : "", cells: [fmtDate(s.date), esc(s.name), esc(s.in), esc(s.out), L.formatMinutes(s.minutes), esc(s.task), placeCell(s) + outWhy(s) + vehChips(s),
         s.manual ? `<span class="pill warn">✍️ scritto dal datore${s.motivo ? ": " + esc(s.motivo) : ""}</span> <button class="btn-small" data-delman="${esc(s.manualId)}">Togli</button>`
           : s.anomaly ? (isSeen(shiftKey(s)) ? `<span class="pill ok">👍 controllato</span>` : `<span class="pill warn">${esc(s.anomaly)}</span>`) : ""] })),
       "Nessun turno in questo mese.");
@@ -5580,7 +5592,7 @@ var qrcode = function() {
     table($("tLeaves"),
       [{ t: "Dipendente" }, { t: "Tipo" }, { t: "Dal" }, { t: "Al" }, { t: "Giorni nel mese", num: 1 }, { t: "Note" }, { t: "Decisione" }],
       (() => {
-        const dd = decisions(), mine = leaves.filter((l) => mPass(l.name));
+        const dd = decisions(), mine = leaves.filter((l) => mPass(l.name) && inSq(l.cf));
         const open = mine.filter((l) => l.valid && !dd[l.id]), done = mine.filter((l) => !(l.valid && !dd[l.id]));
         $("tabLeaves").textContent = open.length ? `🗓️ Richieste · ${open.length} da decidere` : "🗓️ Richieste";
         $("leavesMore").innerHTML = done.length && !state.leavesAll ? `<button type="button" class="btn-small" data-leavesall="1">Mostra le già decise (${done.length})</button>` : "";
@@ -5612,6 +5624,26 @@ var qrcode = function() {
   const DEC_STORE = "cartellino.decisioni";
   const PEOPLE_STORE = "cartellino.dipendenti";
   const loadJson = (k) => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch { return {}; } };
+  // ---------------------------------------------------------- PIU' COMPUTER INSIEME (27/12/2026)
+  // Ogni cosa cambiata prende l'ora ("_agg"); ogni cosa TOLTA lascia un segno ("tolti"), cosi' quando i computer si
+  // mettono d'accordo (ogni minuto) vince la piu' recente e le cose tolte non tornano.
+  let sqCache = { key: null, set: null }, sqGen = 0; // 👥 squadre: sqGen cambia a ogni salvataggio dei dipendenti (dichiarato PRIMA di saveJson)
+  const TOLTI_STORE = "cartellino.tolti";
+  const tolti = () => { try { const v = JSON.parse(localStorage.getItem(TOLTI_STORE) || "{}"); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
+  function tolto(key) { const t = tolti(); t[key] = new Date().toISOString(); try { localStorage.setItem(TOLTI_STORE, JSON.stringify(t)); } catch { /* niente */ } }
+  const sameNoAgg = (a, b) => { const c = (x) => JSON.stringify(x && typeof x === "object" ? { ...x, _agg: undefined } : x); return c(a) === c(b); };
+  function stampList(list, prev) {
+    const now = new Date().toISOString(), old = new Map((prev || []).map((x) => [x && x.id, x]));
+    for (const x of list || []) if (x && typeof x === "object" && !sameNoAgg(x, old.get(x.id))) x._agg = now;
+  }
+  function stampStore(k, v) {
+    const now = new Date().toISOString();
+    if (k === PEOPLE_STORE && v && typeof v === "object") {
+      let prev = {}; try { prev = JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch { /* niente */ }
+      for (const [cf, x] of Object.entries(v)) if (x && typeof x === "object" && !sameNoAgg(x, prev[cf])) x._agg = now;
+    } else if (k === "cartellino.orario" && v && typeof v === "object") v._agg = now;
+    else if (k === "cartellino.dainviare" && v && typeof v === "object") { for (const list of Object.values(v)) for (const it of Array.isArray(list) ? list : []) if (it && !it.at) it.at = now; }
+  }
   // ---------------------------------------------------------- REGISTRO (24/12/2026, voluto dal proprietario)
   // Ogni decisione presa nell'Area resta scritta PER SEMPRE: si aggiunge, non si cancella (unendo i computer le righe si
   // sommano, mai tolte) e va nella cassaforte online. Il datore la guarda quando vuole: controlla, non esegue.
@@ -5672,7 +5704,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
   }
   /** Filtri del registro: tutte / solo da guardare, dipendente, mese. */
   function regFiltered(base, f) {
-    return base.filter((x) => (!f.only || x.red) && (!f.cf || x.cf === f.cf) && (!f.m || L.romeDate(x.t).startsWith(f.m)));
+    return base.filter((x) => (!x.cf || inSq(x.cf)) && (!f.only || x.red) && (!f.cf || x.cf === f.cf) && (!f.m || L.romeDate(x.t).startsWith(f.m)));
   }
   function regControls(base, f, id) {
     const cfs = [...new Set(base.map((x) => x.cf).filter(Boolean))].sort((a, b) => whoOf(a).localeCompare(whoOf(b), "it"));
@@ -5717,6 +5749,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
     const old = dd[key];
     delete dd[key];
     saveJson(DEC_STORE, dd);
+    tolto("dec:" + key);
     if (cf) { const o = outbox(); if (o[cf]) { o[cf] = o[cf].filter((x) => !(x.k === "ferie" && x.richiesta === key)); saveJson(OUT_STORE, o); } }
     const line = registro().filter((x) => x.undo === key).pop();
     logAdd(`↩️ Decisione cambiata (torna da decidere): ${line ? line.txt : key}${old && old.esito ? ` [era: ${old.esito}]` : ""}`, { red: true, cf });
@@ -5797,7 +5830,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
     if (e.target.closest("[data-regclose]") || e.target.id === "regModal") $("regModal").classList.add("hidden");
   });
 
-  const saveJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* il browser non salva */ } scheduleVault(); };
+  const saveJson = (k, v) => { try { try { stampStore(k, v); } catch { /* niente */ } if (k === "cartellino.dipendenti") sqGen++; localStorage.setItem(k, JSON.stringify(v)); } catch { /* il browser non salva */ } scheduleVault(); };
   const decisions = () => loadJson(DEC_STORE);
   /** Uscite che il datore ha detto "per lavoro" (o "no"): { "cf|idUscita": "SERVIZIO" | "NO" } (salvate con le decisioni). */
   function outOverrides() {
@@ -5813,7 +5846,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
   const shiftKey = (s) => `t:${s.cf}|${s.date}|${s.in}|${s.out}|${s.anomaly}`;
   const issueKey = (i) => `i:${i.cf}|${i.id || ""}|${i.text}`;
   function monthChecks(m, shifts, issues) {
-    const d = state.data, dec = decisions(), pe = people(), shown = (cf) => !(pe[cf] && pe[cf].nascosto);
+    const d = state.data, dec = decisions(), pe = people(), shown = (cf) => !(pe[cf] && pe[cf].nascosto) && inSq(cf);
     const name = (cf) => esc(d.names.get(cf) || cf);
     const items = [];
     for (const l of d.leaves.filter((x) => x.valid && shown(x.cf) && !dec[x.id] && L.leaveDaysInMonth(x.startDate, x.endDate, m) > 0)) {
@@ -5882,7 +5915,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
   function serviceAsks() {
     if (!state.data) return [];
     const pe = people();
-    return L.serviceCandidates(L.applyCorrections(state.data.attendances, state.data.corrections, decisions()), outOverrides()).filter((c) => !(pe[c.cf] && pe[c.cf].nascosto));
+    return L.serviceCandidates(L.applyCorrections(state.data.attendances, state.data.corrections, decisions()), outOverrides()).filter((c) => !(pe[c.cf] && pe[c.cf].nascosto) && inSq(c.cf));
   }
   const people = () => loadJson(PEOPLE_STORE);
   let sendCurrent = "";
@@ -5941,7 +5974,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
     const who = (state.data && state.data.names.get(cf)) || cf;
     const link = await sendMessage("pacchetto", cf, { items }, `Risposte per ${who}`, `${items.length} ${items.length === 1 ? "risposta" : "risposte"} in un solo messaggio.`);
     if (!link) return;
-    const o = outbox(); delete o[cf]; saveJson(OUT_STORE, o);
+    const o = outbox(); delete o[cf]; saveJson(OUT_STORE, o); tolto("out:" + cf);
     if (stNeed) { const mm = loadJson(STORICO_SENT); mm[cf] = memoOf(capsF); saveJson(STORICO_SENT, mm); }
     const d = decisions();
     for (const it of items) if (it.k === "ferie" && d[it.richiesta]) d[it.richiesta].sent = true;
@@ -5970,12 +6003,34 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
     if (tab) tab.click();
   });
 
+  /** Prima di decidere: si ricontrolla online. Se un altro computer ha GIA' deciso la stessa cosa, non si sovrascrive. */
+  const DECIDE_KEY = { approve: (id) => id, reject: (id) => id, "corr-ok": (id) => id, "corr-no": (id) => id, "svc-yes": (id) => "motivo:" + id, "svc-no": (id) => "motivo:" + id, "conf-work": (id) => "conflitto:" + id, "conf-err": (id) => "conflitto:" + id };
+  async function alreadyDecided(act, id) {
+    const kf = DECIDE_KEY[act];
+    if (!kf || !id) return null;
+    const key = kf(id);
+    if (decisions()[key]) return decisions()[key];
+    try {
+      if (window.__cartellinoTestPull) await window.__cartellinoTestPull(); // prove automatiche
+      else if (state.key && state.company) await Promise.race([safePull(), new Promise((r) => setTimeout(r, 4000))]);
+    } catch { /* senza internet si decide qui; quando torna, vale la piu' recente */ }
+    return decisions()[key] || null;
+  }
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]");
     if (!b) return;
     clearError();
     try {
       const { act, id, cf } = b.dataset;
+      if (DECIDE_KEY[act]) {
+        const prima = await alreadyDecided(act, id);
+        if (prima) {
+          const quando = prima.at ? new Date(prima.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : "";
+          alert(`⚠️ Questa cosa l'ha GIÀ decisa un altro computer${quando ? " alle " + quando : ""}: ${prima.esito || "decisa"}.\nNon la cambio. Se va cambiata: 📒 Registro → ↩️ Cambia.`);
+          safeRender(); try { renderToday(); } catch { /* niente */ }
+          return;
+        }
+      }
       const pv = people()[cf];
       const who = (state.data && state.data.names.get(cf)) || (pv && pv.invito ? `${pv.invito.cognome} ${pv.invito.nome}` : cf);
       if (act === "mc-open" || act === "mc-back") {
@@ -6152,7 +6207,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
   // ---------------------------------------------------------- luoghi di lavoro
   const PLACES_STORE = "cartellino.luoghi";
   const loadPlaces = () => { try { const v = JSON.parse(localStorage.getItem(PLACES_STORE) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
-  const savePlaces = (v) => { try { localStorage.setItem(PLACES_STORE, JSON.stringify(v)); } catch { /* il browser non salva */ } scheduleVault(); };
+  const savePlaces = (v) => { try { try { stampList(v, loadPlaces()); } catch { /* niente */ } localStorage.setItem(PLACES_STORE, JSON.stringify(v)); } catch { /* il browser non salva */ } scheduleVault(); };
 
   // ---------------------------------------------------------- MEZZI: targa + modello (mai nomi scritti a caso)
   const VEICOLI = { furgone: "🚐", auto: "🚗", camion: "🚛", autobus: "🚌", macchina: "🚜", moto: "🛵" };
@@ -6533,6 +6588,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
       } else if (b.dataset.place === "del") {
         if (!confirm(`Eliminare il luogo "${p.nome}"? Il suo QR non sarà più riconosciuto come luogo dell'azienda.`)) return;
         savePlaces(list.filter((x) => x.id !== p.id));
+        tolto("place:" + p.id);
         logAdd(`🗑️ Eliminato il luogo/mezzo "${p.nome}" (il suo QR non vale più)`, { red: true });
         renderPlaces();
         if (state.data) safeRender();
@@ -6800,7 +6856,7 @@ ${(() => {
     if (!state.data || !state.shifts) return [];
     const dec = decisions(), pe = people();
     const base = state.data.leaves.filter((l) => l.valid && !(dec[l.id] && dec[l.id].esito === "RIFIUTATA"));
-    return L.leaveWorkConflicts(state.shifts, base).filter((c) => !dec["conflitto:" + c.key] && !(pe[c.cf] && pe[c.cf].nascosto));
+    return L.leaveWorkConflicts(state.shifts, base).filter((c) => !dec["conflitto:" + c.key] && !(pe[c.cf] && pe[c.cf].nascosto) && inSq(c.cf));
   }
   /** Conti delle ore in piu' (straordinari, saldo, banca ore) in vista? Di base NO (li fa il consulente);
    *  si' se il datore lo sceglie, o se usa gia' la banca ore per qualcuno. */
@@ -6922,7 +6978,11 @@ ${(() => {
   }
   $("xlsxBtn").onclick = () => { if (!state.data) return; const f = consultantFile(); downloadBytes(f.name, f.bytes, XLSX_TYPE); };
   $("payBtn").onclick = () => { if (!state.data) return; const p = payrollFile(); download(p.name, p.text, "text/csv;charset=utf-8"); };
-  $("sendBtn").onclick = () => {
+  $("sendBtn").onclick = async () => {
+    // gia' mandato (da questo o da un altro computer, anche un minuto fa)? lo si dice prima: niente doppioni
+    try { if (window.__cartellinoTestPull) await window.__cartellinoTestPull(); else if (state.key) await Promise.race([safePull(), new Promise((r) => setTimeout(r, 4000))]); } catch { /* niente */ }
+    const sent = decisions()["consulente:" + state.month];
+    if (sent && sent.at && !confirm(`⚠️ ${monthLabel(state.month)} è GIÀ stato mandato al consulente il ${new Date(sent.at).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.\n\nMandarlo di nuovo? (solo se nel frattempo è cambiato qualcosa)`)) return;
     const n = state.checkCount || 0;
     if (n && !confirm(`Ci sono ancora ${n} ${n === 1 ? "cosa" : "cose"} da guardare (riquadro giallo qui sopra). Mandare lo stesso al consulente?`)) {
       $("monthCheck").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -6931,6 +6991,19 @@ ${(() => {
     sendToConsultant(null);
   };
   window.__cartellinoFiles = (cf) => ({ excel: consultantFile(state.month, cf).name, paghe: payrollFile(state.month, cf).name }); // test automatici
+  /** Segna "mese mandato al consulente": lo vedono tutti i computer (va nella cassaforte con le decisioni). */
+  function markSent(cf) {
+    const key = "consulente:" + state.month + (cf ? ":" + cf : "");
+    const dd = decisions(), prima = dd[key];
+    dd[key] = { esito: "MANDATO", at: new Date().toISOString() };
+    saveJson(DEC_STORE, dd);
+    logAdd(`✉️ ${monthLabel(state.month)}${cf ? ` di ${personName(cf)}` : ""} mandato al consulente${prima ? " (DI NUOVO)" : ""}`, { red: !!prima, cf: cf || "" });
+    renderSentInfo();
+  }
+  function renderSentInfo() {
+    const sent = state.month && decisions()["consulente:" + state.month];
+    $("sentInfo").innerHTML = sent && sent.at ? `✅ Mandato al consulente il <b>${esc(new Date(sent.at).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</b>` : "";
+  }
   /** Al consulente: tutti (cf = null) oppure un solo dipendente. */
   async function sendToConsultant(cf) {
     if (!state.data) return;
@@ -6943,6 +7016,7 @@ ${(() => {
       const file2 = new File([pay.text], pay.name, { type: "text/csv" });
       if (navigator.canShare && navigator.canShare({ files: [file, file2] })) {
         await navigator.share({ files: [file, file2], title: subject, text: body });
+        markSent(cf);
         return;
       }
     } catch (e) {
@@ -6962,6 +7036,7 @@ ${(() => {
       } catch { /* restano nella cartella Download */ }
     }
     state.lastSendWhere = where; // prove automatiche
+    markSent(cf);
     const email = consultantEmail();
     if (!email) {
       alert(`I file sono ${where}:\n${f.name}\n${pay.name}
@@ -7074,6 +7149,7 @@ ${lv.length ? `<h3>Assenze</h3><table><tr><th>Tipo</th><th>Dal</th><th>Al</th><t
       <div class="ptop"><div class="avatar">${esc(initials(name))}</div>
         <div style="flex:1"><p class="pname">${esc(name)}</p><div class="note">${esc(cf)}${task ? " · " + esc(task) : ""} · ${statePill}</div></div></div>
       <div class="ptoday ${st.cls}">${st.icon} <b>Oggi:</b> ${st.text}</div>
+      ${squadre().length ? `<p style="margin:6px 0"><label class="note"><b>👥 Squadra:</b> <select data-sqset="${esc(cf)}"><option value="">nessuna</option>${squadre().map((q) => `<option value="${esc(q)}" ${v.squadra === q ? "selected" : ""}>${esc(q)}</option>`).join("")}</select></label></p>` : ""}
       <h3>📅 Questo mese</h3>
       ${personCal(cf, month)}
       <div class="tiles">
@@ -7127,7 +7203,15 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
   window.__cartellinoPerson = (cf) => openPerson(cf); // test automatici
   $("staffSearch").addEventListener("input", () => renderStaff());
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-sletter]"); if (!b) return; state.staffLetter = state.staffLetter === b.dataset.sletter ? "" : b.dataset.sletter; renderStaff(); });
-  document.addEventListener("click", (e) => { const b = e.target.closest("[data-sendone]"); if (b) void sendToConsultant(b.dataset.sendone); });
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-sendone]");
+    if (!b) return;
+    const cf = b.dataset.sendone, key = "consulente:" + state.month + ":" + cf;
+    try { if (window.__cartellinoTestPull) await window.__cartellinoTestPull(); else if (state.key) await Promise.race([safePull(), new Promise((r) => setTimeout(r, 4000))]); } catch { /* niente */ }
+    const sent = decisions()[key];
+    if (sent && sent.at && !confirm(`⚠️ ${personName(cf)} (${monthLabel(state.month)}) è GIÀ stato mandato al consulente il ${new Date(sent.at).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.\n\nMandarlo di nuovo?`)) return;
+    await sendToConsultant(cf);
+  });
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-sfilter]");
     if (!b) return;
@@ -7221,6 +7305,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
   }
   function renderToday() {
     try { renderWelcome(); } catch { /* niente */ }
+    try { renderSquadre(); } catch { /* niente */ }
     try { renderInstall(); } catch { /* niente */ }
     try { renderGlobalFind(); } catch { /* niente */ }
     const card = $("todayCard");
@@ -7233,11 +7318,11 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     // dipendenti: quelli creati dal datore (non usciti/eliminati/tolti) + chi ha mandato dati
     const staff = new Map();
     for (const [cf, v] of Object.entries(pe)) {
-      if (!v || v.eliminato || v.uscito || v.nascosto) continue;
+      if (!v || v.eliminato || v.uscito || v.nascosto || !inSq(cf)) continue;
       const name = v.invito ? `${v.invito.cognome} ${v.invito.nome}` : (d && d.names.get(cf)) || cf;
       staff.set(cf, { name, noPhone: !!v.senzaTelefono });
     }
-    if (d) for (const [cf, name] of d.names) if (!staff.has(cf) && !(pe[cf] && (pe[cf].eliminato || pe[cf].uscito || pe[cf].nascosto))) staff.set(cf, { name, noPhone: false });
+    if (d) for (const [cf, name] of d.names) if (!staff.has(cf) && inSq(cf) && !(pe[cf] && (pe[cf].eliminato || pe[cf].uscito || pe[cf].nascosto))) staff.set(cf, { name, noPhone: false });
     $("peopleTitle").classList.toggle("hidden", !staff.size);
     if (!staff.size) {
       // nessun dipendente attivo: restano solo "Da fare" e le risposte da mandare (se ci sono dati)
@@ -7296,6 +7381,69 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     card.classList.remove("hidden");
   }
   window.__cartellinoToday = () => renderToday(); // test automatici
+  // ---------------------------------------------------------- 👥 SQUADRE (27/12/2026, facoltative)
+  // Solo un ORDINE per dividere il lavoro tra piu' amministrativi: cambia cosa si VEDE su quel computer, mai i dati,
+  // i conti o il file del consulente (che resta di tutta l'azienda). Senza squadre: tutto come prima.
+  const squadre = () => { const v = loadJson("cartellino.orario").squadre; return Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()) : []; };
+  function mySq() { let v = ""; try { v = localStorage.getItem("cartellino.miasquadra") || ""; } catch { /* niente */ } return v && squadre().includes(v) ? v : ""; }
+  /** Il dipendente si vede su questo computer? (sempre si', se non si e' scelta una squadra) */
+  function inSq(cf) {
+    let m = "", rawP = "", rawO = "";
+    try { m = localStorage.getItem("cartellino.miasquadra") || ""; } catch { /* niente */ }
+    if (!m) return true; // nessuna squadra scelta su questo computer: si vede tutto
+    try { rawP = localStorage.getItem(PEOPLE_STORE) || ""; rawO = localStorage.getItem("cartellino.orario") || ""; } catch { /* niente */ }
+    const key = m + "\u0001" + rawO + "\u0001" + sqGen;
+    if (sqCache.key !== key) {
+      // calcolato una volta sola (anche con 300 dipendenti e 12.000 timbrature la pagina resta veloce)
+      let pe = {}; try { pe = JSON.parse(rawP || "{}") || {}; } catch { pe = {}; }
+      const valid = squadre().includes(m);
+      sqCache = { key, set: valid ? new Set(Object.entries(pe).filter(([, v]) => v && v.squadra === m).map(([c]) => c)) : null };
+    }
+    return !sqCache.set || sqCache.set.has(cf);
+  }
+  function renderSquadre() {
+    const list = squadre(), m = mySq(), pe = people();
+    $("sqList").innerHTML = list.map((q) => { const n = Object.values(pe).filter((v) => v && v.squadra === q && !v.eliminato).length;
+      return `<li>👥 <b>${esc(q)}</b> <span class="note">(${n} ${n === 1 ? "dipendente" : "dipendenti"})</span> <button class="btn-small" data-sqdel="${esc(q)}">Togli</button></li>`; }).join("") || '<li class="note">Nessuna squadra.</li>';
+    $("sqBar").classList.toggle("hidden", !list.length || !state.key);
+    $("sqMine").innerHTML = `<option value="">Tutte le squadre</option>${list.map((q) => `<option value="${esc(q)}" ${m === q ? "selected" : ""}>${esc(q)}</option>`).join("")}`;
+    document.body.classList.toggle("sq-on", !!m);
+  }
+  $("sqAdd").onclick = () => {
+    const q = String($("sqName").value || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (q.length < 2) { $("sqError").textContent = "Scrivi il nome della squadra (almeno 2 lettere)."; return; }
+    if (squadre().some((x) => x.toLowerCase() === q.toLowerCase())) { $("sqError").textContent = "Questa squadra c'è già."; return; }
+    $("sqError").textContent = "";
+    saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), squadre: [...squadre(), q] });
+    logAdd(`👥 Creata la squadra "${q}"`);
+    $("sqName").value = "";
+    renderSquadre(); safeRender(); try { renderToday(); } catch { /* niente */ }
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sqdel]");
+    if (!b) return;
+    const q = b.dataset.sqdel;
+    if (!confirm(`Togliere la squadra "${q}"? I suoi dipendenti restano, solo senza squadra.`)) return;
+    saveJson("cartellino.orario", { ...loadJson("cartellino.orario"), squadre: squadre().filter((x) => x !== q) });
+    const pe = people(); for (const v of Object.values(pe)) if (v && v.squadra === q) delete v.squadra; saveJson(PEOPLE_STORE, pe);
+    logAdd(`👥 Tolta la squadra "${q}"`);
+    renderSquadre(); safeRender(); try { renderToday(); } catch { /* niente */ }
+  });
+  $("sqMine").onchange = () => {
+    try { localStorage.setItem("cartellino.miasquadra", $("sqMine").value); } catch { /* niente */ } // solo QUESTO computer
+    logAdd(`👥 Un computer ora gestisce: ${$("sqMine").value ? `"${$("sqMine").value}"` : "tutte le squadre"}`, { red: true });
+    renderSquadre(); safeRender(); try { renderToday(); } catch { /* niente */ }
+  };
+  document.addEventListener("change", (e) => {
+    const sel = e.target.closest("[data-sqset]");
+    if (!sel) return;
+    const cf = sel.dataset.sqset, pe = people(), v = pe[cf] || {}, old = v.squadra || "";
+    if (sel.value) v.squadra = sel.value; else delete v.squadra;
+    pe[cf] = v; saveJson(PEOPLE_STORE, pe);
+    logAdd(`👥 ${whoOf(cf)}: squadra ${sel.value ? `"${sel.value}"` : "nessuna"}${old ? ` (prima "${old}")` : ""}`, { cf });
+    renderSquadre(); safeRender(); try { renderToday(); } catch { /* niente */ }
+  });
+  window.__cartellinoSquadre = { list: () => squadre(), mine: () => mySq() }; // test automatici
   /** Ricerca unica: l'elenco dei nomi per il suggerimento, e il nome scelto apre la sua cartella. */
   function staffNames() {
     const pe = people(), out = new Map();
@@ -7361,7 +7509,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
   function todoCount() {
     const d = state.data;
     if (!d) return 0;
-    const dec = decisions(), pe = people(), shown = (cf) => !(pe[cf] && pe[cf].nascosto);
+    const dec = decisions(), pe = people(), shown = (cf) => !(pe[cf] && pe[cf].nascosto) && inSq(cf);
     return d.leaves.filter((l) => l.valid && shown(l.cf) && !dec[l.id]).length + d.corrections.filter((c) => c.valid && shown(c.cf) && c.tipo === "USCITA" && !dec[c.id]).length + serviceAsks().length + phoneAsks().length + conflictAsks().length;
   }
   document.addEventListener("click", (e) => {
@@ -7703,9 +7851,9 @@ Digital Valut non ne ha una copia.</p>
     try { const fh = await dir.getFileHandle(name); return await (await fh.getFile()).text(); } catch { return null; }
   }
   function snapshot() {
-    return { company: state.company, luoghi: loadPlaces(), decisioni: decisions(), dipendenti: people(), dainviare: outbox(), orario: loadJson("cartellino.orario"), manuali: manuals(), noteConsulente: datoreNotes(), telefoni: loadJson(PHONE_STORE), registro: registro() };
+    return { company: state.company, luoghi: loadPlaces(), decisioni: decisions(), dipendenti: people(), dainviare: outbox(), orario: loadJson("cartellino.orario"), manuali: manuals(), noteConsulente: datoreNotes(), telefoni: loadJson(PHONE_STORE), registro: registro(), tolti: tolti() };
   }
-  const rawSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* il browser non salva */ } };
+  const rawSet = (k, v) => { try { if (k === "cartellino.dipendenti") sqGen++; localStorage.setItem(k, JSON.stringify(v)); } catch { /* il browser non salva */ } };
   /** Computer nuovo: tutto com'era nella cartella. */
   function restoreSnapshot(snap) {
     rawSet(PLACES_STORE, Array.isArray(snap.luoghi) ? snap.luoghi : []);
@@ -7717,12 +7865,20 @@ Digital Valut non ne ha una copia.</p>
     rawSet(NOTE_STORE, Array.isArray(snap.noteConsulente) ? snap.noteConsulente : []);
     rawSet(PHONE_STORE, snap.telefoni && typeof snap.telefoni === "object" ? snap.telefoni : {});
     rawSet(LOG_STORE, Array.isArray(snap.registro) ? snap.registro : []);
+    rawSet(TOLTI_STORE, snap.tolti && typeof snap.tolti === "object" ? snap.tolti : {});
   }
   /** Stesso computer: si unisce quello che è stato fatto altrove, senza perdere niente di quello che c'è qui. */
   function mergeSnapshot(snap) {
-    const places = loadPlaces();
+    // segni delle cose tolte: si sommano (vale il piu' recente)
+    const T = tolti();
+    for (const [k, at] of Object.entries(snap.tolti && typeof snap.tolti === "object" ? snap.tolti : {})) if (!T[k] || String(at) > String(T[k])) T[k] = at;
+    rawSet(TOLTI_STORE, T);
+    const gone = (k, at) => !!T[k] && String(T[k]) >= String(at || "");
+    const places = loadPlaces().filter((x) => !gone("place:" + x.id, x._agg || ""));
     for (const p of snap.luoghi || []) {
-      if (places.some((x) => x.id === p.id)) continue;
+      if (gone("place:" + p.id, p._agg || "")) continue;
+      const i = places.findIndex((x) => x.id === p.id);
+      if (i >= 0) { if (String(p._agg || "") > String(places[i]._agg || "")) places[i] = p; continue; }
       // stesso nome (es. la "Sede" creata di nuovo a mano): vale quella della cartella, i cartelli stampati restano buoni
       const same = places.findIndex((x) => x.nome === p.nome && (x.tipo || "luogo") === (p.tipo || "luogo"));
       if (same >= 0) places[same] = p;
@@ -7730,23 +7886,32 @@ Digital Valut non ne ha una copia.</p>
     }
     rawSet(PLACES_STORE, places);
     const dec = decisions();
-    for (const [k, v] of Object.entries(snap.decisioni || {})) if (!dec[k] || String((v && v.at) || "") > String((dec[k] && dec[k].at) || "")) dec[k] = v;
+    for (const [k, v] of Object.entries(snap.decisioni || {})) if (!gone("dec:" + k, v && v.at) && (!dec[k] || String((v && v.at) || "") > String((dec[k] && dec[k].at) || ""))) dec[k] = v;
+    for (const k of Object.keys(dec)) if (gone("dec:" + k, dec[k] && dec[k].at)) delete dec[k]; // tolta su un altro computer
     rawSet(DEC_STORE, dec);
     const pe = people();
     for (const [cf, v] of Object.entries(snap.dipendenti || {})) {
       const l = pe[cf] || {};
-      pe[cf] = { ...v, ...l, invito: l.invito || v.invito, uscito: l.uscito || v.uscito, eliminato: !!(l.eliminato || v.eliminato) };
+      const newer = String((v && v._agg) || "") > String(l._agg || ""); // cambiato dopo su un altro computer: vale quello
+      pe[cf] = newer ? { ...l, ...v, eliminato: !!(l.eliminato || v.eliminato), uscito: v.uscito || l.uscito }
+        : { ...v, ...l, invito: l.invito || v.invito, uscito: l.uscito || v.uscito, eliminato: !!(l.eliminato || v.eliminato) };
     }
     rawSet(PEOPLE_STORE, pe);
+    // risposte da inviare: quelle gia' mandate (su qualsiasi computer) non tornano
     const out = outbox();
-    for (const [k, v] of Object.entries(snap.dainviare || {})) if (!out[k]) out[k] = v;
+    for (const [cf, list] of Object.entries(snap.dainviare || {})) {
+      const mine = (out[cf] || []).filter((it) => !gone("out:" + cf, it.at));
+      for (const it of Array.isArray(list) ? list : []) if (!gone("out:" + cf, it.at) && !mine.some((x) => JSON.stringify(x) === JSON.stringify(it))) mine.push(it);
+      if (mine.length) out[cf] = mine; else delete out[cf];
+    }
+    for (const cf of Object.keys(out)) { out[cf] = out[cf].filter((it) => !gone("out:" + cf, it.at)); if (!out[cf].length) delete out[cf]; }
     rawSet(OUT_STORE, out);
-    if (!Object.keys(loadJson("cartellino.orario")).length && snap.orario) rawSet("cartellino.orario", snap.orario);
-    const man = manuals();
-    for (const m of Array.isArray(snap.manuali) ? snap.manuali : []) if (!man.some((x) => x.id === m.id)) man.push(m);
+    { const o = loadJson("cartellino.orario"); if ((!Object.keys(o).length && snap.orario) || (snap.orario && String(snap.orario._agg || "") > String(o._agg || ""))) rawSet("cartellino.orario", snap.orario); }
+    const man = manuals().filter((m) => !gone("man:" + m.id, m.at));
+    for (const m of Array.isArray(snap.manuali) ? snap.manuali : []) if (!gone("man:" + m.id, m.at) && !man.some((x) => x.id === m.id)) man.push(m);
     rawSet("cartellino.manuali", man);
-    const nn = datoreNotes();
-    for (const n of Array.isArray(snap.noteConsulente) ? snap.noteConsulente : []) if (n && n.id && !nn.some((x) => x.id === n.id)) nn.push(n);
+    const nn = datoreNotes().filter((n) => !gone("note:" + n.id, n.at));
+    for (const n of Array.isArray(snap.noteConsulente) ? snap.noteConsulente : []) if (n && n.id && !gone("note:" + n.id, n.at) && !nn.some((x) => x.id === n.id)) nn.push(n);
     rawSet(NOTE_STORE, nn);
     // telefoni autorizzati: per ogni dipendente vale la scelta piu' recente; "_dal" = la data piu' vecchia
     const ph = loadJson(PHONE_STORE), sp = snap.telefoni && typeof snap.telefoni === "object" ? snap.telefoni : {};
@@ -7765,7 +7930,11 @@ Digital Valut non ne ha una copia.</p>
       for (const r of all) if (r.ct !== (state.company.recupero || {}).ct && !(state.company.recuperiVecchi || []).some((x) => x.ct === r.ct)) {
         if (!state.company.recupero) state.company.recupero = r; else state.company.recuperiVecchi = [...(state.company.recuperiVecchi || []), r].slice(-20);
       }
-      for (const k of ["soloInvitati", "gps", "soloQr"]) if (snap.company[k] && !state.company[k]) state.company[k] = snap.company[k];
+      if (String(snap.company._agg || "") > String(state.company._agg || "")) {
+        // impostazioni cambiate dopo su un altro computer: valgono quelle (anche se spente)
+        for (const k of ["soloInvitati", "gps", "soloQr", "cassetta", "color"]) { if (snap.company[k] === undefined) delete state.company[k]; else state.company[k] = snap.company[k]; }
+        state.company._agg = snap.company._agg;
+      } else for (const k of ["soloInvitati", "gps", "soloQr"]) if (snap.company[k] && !state.company[k]) state.company[k] = snap.company[k];
       try { localStorage.setItem(STORE, JSON.stringify(state.company)); } catch { /* il browser non salva */ }
     }
   }
@@ -7801,7 +7970,7 @@ Digital Valut non ne ha una copia.</p>
   }
   async function safePush() {
     if (!state.key || !state.company) return;
-    if (!SAFE.pulled) await safePull(); // prima si prende quello che c'e' online, poi si salva: mai sovrascrivere
+    await safePull(); // SEMPRE prima si prende quello che c'e' online (anche di altri computer accesi), poi si salva: mai sovrascrivere
     const text = await L.sealVault(state.key, state.company, snapshot());
     await safePost(await L.safeSaveRequest(state.key, state.company.code, "dati", text), "salva");
     SAFE.savedAt = new Date(); SAFE.error = "";
@@ -7844,7 +8013,21 @@ Digital Valut non ne ha una copia.</p>
       await safeSyncReports();
     } catch (e) { SAFE.error = e.message; renderFolder(); scheduleSafe(60000); } finally { SAFE.syncing = false; }
   }
-  window.__cartellinoSafe = { info: () => ({ savedAt: SAFE.savedAt, error: SAFE.error }), push: () => safePush() }; // test automatici
+  // Ogni minuto: le novita' degli altri computer (decisioni, registro, timbrature arrivate a loro) si uniscono a queste
+  async function safeTick() {
+    if (!state.key || !state.company || SAFE.syncing || document.hidden) return;
+    SAFE.syncing = true;
+    try {
+      const before = JSON.stringify(snapshot());
+      await safePull();
+      if (JSON.stringify(snapshot()) !== before) { try { renderPlaces(); renderStaff(); fillRules(); } catch { /* niente */ } safeRender(); try { renderToday(); } catch { /* niente */ } }
+      await safeSyncReports();
+    } catch { /* riprova al prossimo minuto */ } finally { SAFE.syncing = false; }
+  }
+  setInterval(() => { void safeTick(); }, 30 * 1000); // ogni 30 secondi, mentre la pagina e' aperta
+  window.addEventListener("online", () => { renderSaveBar(); void safeTick(); });
+  window.addEventListener("offline", () => renderSaveBar());
+  window.__cartellinoSafe = { info: () => ({ savedAt: SAFE.savedAt, error: SAFE.error }), push: () => safePush(), tick: () => safeTick() }; // test automatici
   /**
    * Computer nuovo / browser cancellato: codice cliente + password (o codice del foglio di emergenza + nuova password)
    * -> si ritrova tutto dalla cassaforte. null = per questo codice online non c'e' niente.
@@ -7955,6 +8138,11 @@ Digital Valut non ne ha una copia.</p>
     if (!bar) return;
     if (!state.company || !state.key) { bar.classList.add("hidden"); return; }
     bar.classList.remove("hidden");
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      bar.className = "bad noprint";
+      bar.textContent = "📴 Senza internet: lavori normalmente, tutto resta su questo computer. Le novità degli altri arrivano appena torna internet.";
+      return;
+    }
     if (SAFE.savedAt && !SAFE.error && !(FOLDER.ok && !FOLDER.error)) {
       bar.className = "ok noprint";
       bar.textContent = `☁️ Tutto al sicuro online · ${SAFE.savedAt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`;
@@ -8093,7 +8281,7 @@ Digital Valut non ne ha una copia.</p>
     const out = [], pe = people(), d = state.data;
     if (!d || !d.phones) return out;
     for (const [cf, x] of d.phones) {
-      if (pe[cf] && (pe[cf].nascosto || pe[cf].uscito || pe[cf].eliminato)) continue;
+      if ((pe[cf] && (pe[cf].nascosto || pe[cf].uscito || pe[cf].eliminato)) || !inSq(cf)) continue;
       for (const [fp, v] of x.wait) out.push({ cf, fp, n: v.n, first: v.first });
     }
     return out;
@@ -8150,28 +8338,31 @@ Digital Valut non ne ha una copia.</p>
     const n = notActive().length;
     // 📱 chi ha l'app vecchia (il suo report non sa fare il libretto dei mezzi, arrivato con l'app 35)
     const old = state.data && state.data.caps ? [...state.data.caps].filter(([cf, caps]) => !caps.has("libretto") && people()[cf] && !people()[cf].uscito && !people()[cf].eliminato).map(([cf]) => whoOf(cf)) : [];
-    $("staffTools").innerHTML = (n ? `<button class="btn-small" type="button" data-printinvites="1">🖨️ Stampa gli inviti di chi non ha ancora attivato (${n})</button>` : "")
+    const list = state.staffShown || [], sq = squadre();
+    const sqBulk = sq.length && list.length ? `<span class="sqbulk">👥 Metti <b>questi ${list.length}</b> nella squadra <select id="sqBulkSel">${sq.map((q) => `<option value="${esc(q)}">${esc(q)}</option>`).join("")}<option value="">(nessuna squadra)</option></select> <button class="btn-small" type="button" data-sqbulk="1">Metti</button></span> ` : "";
+    const undo = state.lastBulk && Date.now() - state.lastBulk.at < 120000 ? `<button class="btn-small" type="button" data-squndo="1">↩️ Annulla l'ultimo "Metti nella squadra"</button> ` : "";
+    $("staffTools").innerHTML = undo + sqBulk + (n ? `<button class="btn-small" type="button" data-printinvites="1">🖨️ Stampa gli inviti di chi non ha ancora attivato (${n})</button>` : "")
       + (old.length ? ` <span class="note" title="${esc(old.join(", "))}">📱 ${old.length} con l'app vecchia: <b>${esc(old.slice(0, 5).join(", "))}${old.length > 5 ? "…" : ""}</b> (devono aggiornarla)</span>` : "");
   }
   function renderStaff() {
-    try { renderStaffTools(); } catch { /* niente */ }
     const pe = people();
     const active = new Set(state.data ? [...state.data.lastReport.keys()] : []);
     const rows = Object.entries(pe).filter(([, v]) => v.invito && !v.eliminato)
       .sort(([, a], [, b]) => (a.invito.cognome + a.invito.nome).localeCompare(b.invito.cognome + b.invito.nome, "it"));
     // anche chi si è registrato da solo (vecchie aziende senza inviti) compare qui
     const extra = state.data ? [...state.data.names.entries()].filter(([cf]) => !(pe[cf] && pe[cf].invito)).map(([cf, name]) => [cf, { ...(pe[cf] || {}), invito: { cognome: name, nome: "", mansione: "" }, selfReg: true }]) : [];
-    const all = rows.concat(extra);
+    const all = rows.concat(extra).filter(([cf]) => inSq(cf));
     $("addStaff").open = $("addStaff").open || !all.length; // nessun dipendente: il modulo e' gia' aperto
     const used = activeStaffCount();
     $("planInfo").textContent = state.planMax ? `· ${used} su ${state.planMax} del tuo piano` : "";
     // filtri: tutti / al lavoro / assenti / ore da recuperare / ore non confermate
-    const FILTERS = [["", "Tutti"], ["lavoro", "🟢 Al lavoro"], ["assenti", "⚪ Non timbrato o assenti"], ...(showConti() ? [["recuperare", "🔴 Ore da recuperare"]] : []), ["nonconf", "✋ Ore non confermate"]];
+    const nosq = squadre().length && !mySq() ? Object.values(pe).filter((v) => v && v.invito && !v.eliminato && !v.uscito && !v.squadra).length : 0;
+    const FILTERS = [["", "Tutti"], ...(nosq ? [["nosq", `⚠️ Senza squadra (${nosq})`]] : []), ["lavoro", "🟢 Al lavoro"], ["assenti", "⚪ Non timbrato o assenti"], ...(showConti() ? [["recuperare", "🔴 Ore da recuperare"]] : []), ["nonconf", "✋ Ore non confermate"]];
     const sf = state.staffFilter || "";
     const more = state.moreFilters || sf === "recuperare" || sf === "nonconf";
     const chip = ([k, t]) => `<button type="button" class="chip${sf === k ? " on" : ""}" data-sfilter="${k}">${t}</button>`;
-    $("staffFilters").innerHTML = all.length > 3
-      ? FILTERS.slice(0, 3).map(chip).join("") + (more ? FILTERS.slice(3).map(chip).join("") : `<button type="button" class="chip" data-morefilters="1">➕ Altri filtri</button>`)
+    $("staffFilters").innerHTML = all.length > 3 || nosq
+      ? FILTERS.slice(0, nosq ? 4 : 3).map(chip).join("") + (more ? FILTERS.slice(nosq ? 4 : 3).map(chip).join("") : `<button type="button" class="chip" data-morefilters="1">➕ Altri filtri</button>`)
       : "";
     $("staffSearch").classList.toggle("hidden", all.length <= 3);
     const q = String($("staffSearch").value || "").trim().toLowerCase();
@@ -8189,12 +8380,13 @@ Digital Valut non ne ha una copia.</p>
       if (sf === "lavoro") return k === "in";
       if (sf === "assenti") return k !== "in" && k !== "out";
       if (sf === "recuperare") { const b = balanceOf(cf); return !!b && (b.banca != null ? b.banca : b.mese) <= -15; }
+      if (sf === "nosq") return !v.squadra;
       if (sf === "nonconf") return !!(state.data && state.data.lastReport.has(cf)) && !confirmOf(cf, prevM);
       return true;
     };
     table($("tStaff"),
       [{ t: "Dipendente" }, { t: "Oggi" }, { t: "Ferie" }, { t: "Stato" }],
-      all.filter(pass).map(([cf, v]) => {
+      (state.staffShown = all.filter(pass)).map(([cf, v]) => {
         const ids = `data-cf="${esc(cf)}"`;
         const last = state.data && state.data.lastReport.get(cf);
         const stato = v.nascosto ? `<span class="pill warn">Tolto dall'elenco</span>`
@@ -8212,6 +8404,7 @@ Digital Valut non ne ha una copia.</p>
         ] };
       }),
       "Nessun dipendente: crea il primo qui sopra.");
+    try { renderStaffTools(); } catch { /* niente */ }
     renderStart();
     renderToday();
     const sel = $("manCf"), cur = sel.value;
@@ -8265,6 +8458,7 @@ Digital Valut non ne ha una copia.</p>
     const b = ev.target.closest("[data-delnote]");
     if (!b) return;
     saveJson(NOTE_STORE, datoreNotes().filter((n) => n.id !== b.dataset.delnote));
+    tolto("note:" + b.dataset.delnote);
     renderNotes();
   });
   function manuals() { try { const v = JSON.parse(localStorage.getItem(MAN_STORE) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
@@ -8316,6 +8510,7 @@ Digital Valut non ne ha una copia.</p>
     if (!confirm("Togliere queste ore scritte a mano?")) return;
     { const m = manuals().find((x) => x.id === b.dataset.delman); if (m) logAdd(`➖ Tolte le ore scritte a mano: ${whoOf(m.cf)} il ${fmtDate(m.date)} ${m.in}–${m.out}`, { red: true, cf: m.cf }); }
     saveJson(MAN_STORE, manuals().filter((m) => m.id !== b.dataset.delman));
+    tolto("man:" + b.dataset.delman);
     await recompute();
   });
 
@@ -8339,7 +8534,10 @@ Digital Valut non ne ha una copia.</p>
       const cf = cfIdx >= 0 ? c[cfIdx].replace(/\s+/g, "").toUpperCase() : "";
       const rest = c.filter((_, i) => i !== cfIdx);
       const data = { cognome: rest[0] || "", nome: rest[1] || "", cf, mansione: rest[2] || "" };
+      const sqIn = String(rest[3] || "").trim(), sqOk = squadre().find((q) => q.toLowerCase() === sqIn.toLowerCase()) || "";
+      data.squadra = sqOk;
       let err = cf ? L.checkEmployee(data) : "Manca il codice fiscale.";
+      if (!err && sqIn && !sqOk) err = `La squadra "${sqIn}" non c'è: creala prima in Impostazioni (o lascia la colonna vuota).`;
       if (!err && seen.has(cf)) err = "Ripetuto nell'elenco.";
       if (!err && pe[cf] && pe[cf].invito && !pe[cf].eliminato) err = "C'è già.";
       if (cf) seen.add(cf);
@@ -8350,7 +8548,7 @@ Digital Valut non ne ha una copia.</p>
   $("bulkCheck").onclick = () => {
     const rows = bulkParse(), ok = rows.filter((r) => !r.err);
     const room = state.planMax ? Math.max(0, state.planMax - activeStaffCount()) : Infinity;
-    $("bulkResult").innerHTML = rows.length ? `<ul class="reglist">${rows.map((r) => `<li class="${r.err ? "red" : ""}">${r.err ? "❌" : "✅"} ${esc(L.normalizeName(r.data.cognome))} ${esc(L.normalizeName(r.data.nome))} · ${esc(r.data.cf)}${r.data.mansione ? " · " + esc(r.data.mansione) : ""}${r.err ? ` — <b>${esc(r.err)}</b>` : ""}</li>`).join("")}</ul>`
+    $("bulkResult").innerHTML = rows.length ? `<ul class="reglist">${rows.map((r) => `<li class="${r.err ? "red" : ""}">${r.err ? "❌" : "✅"} ${esc(L.normalizeName(r.data.cognome))} ${esc(L.normalizeName(r.data.nome))} · ${esc(r.data.cf)}${r.data.mansione ? " · " + esc(r.data.mansione) : ""}${r.data.squadra ? " · 👥 " + esc(r.data.squadra) : ""}${r.err ? ` — <b>${esc(r.err)}</b>` : ""}</li>`).join("")}</ul>`
       + `<p><b>${ok.length}</b> da aggiungere${rows.length - ok.length ? ` · ${rows.length - ok.length} con un errore (correggili nella casella sopra e premi di nuovo Controlla)` : ""}.${ok.length > room ? ` <span class="bad">Il tuo piano ne permette ancora ${room}: chiama Digital Valut per aggiungerne altri.</span>` : ""}</p>`
       : '<p class="note">Incolla prima l\'elenco.</p>';
     $("bulkAdd").classList.toggle("hidden", !ok.length || ok.length > room);
@@ -8358,7 +8556,7 @@ Digital Valut non ne ha una copia.</p>
   };
   $("bulkAdd").onclick = () => {
     const ok = bulkParse().filter((r) => !r.err), pe = people(), at = new Date().toISOString();
-    for (const r of ok) pe[r.data.cf] = { ...(pe[r.data.cf] || {}), eliminato: false, invito: { at, nome: L.normalizeName(r.data.nome), cognome: L.normalizeName(r.data.cognome), mansione: r.data.mansione.replace(/\s+/g, " ").trim() } };
+    for (const r of ok) pe[r.data.cf] = { ...(pe[r.data.cf] || {}), eliminato: false, ...(r.data.squadra ? { squadra: r.data.squadra } : {}), invito: { at, nome: L.normalizeName(r.data.nome), cognome: L.normalizeName(r.data.cognome), mansione: r.data.mansione.replace(/\s+/g, " ").trim() } };
     saveJson(PEOPLE_STORE, pe);
     logAdd(`📥 Aggiunti ${ok.length} dipendenti da un elenco (Excel)`);
     $("bulkText").value = ""; $("bulkAdd").classList.add("hidden");
@@ -8392,6 +8590,28 @@ Digital Valut non ne ha una copia.</p>
     w.document.close();
   }
   document.addEventListener("click", (e) => { if (e.target.closest("[data-printinvites]")) void printInvites(); });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-squndo]") || !state.lastBulk) return;
+    const pe = people(), prev = state.lastBulk.prev;
+    for (const [cf, q] of Object.entries(prev)) { const v = pe[cf] || {}; if (q) v.squadra = q; else delete v.squadra; pe[cf] = v; }
+    saveJson(PEOPLE_STORE, pe);
+    logAdd(`↩️ Annullato "Metti nella squadra" (${Object.keys(prev).length} dipendenti rimessi com'erano)`, { red: true });
+    state.lastBulk = null;
+    renderSquadre(); renderStaff(); safeRender();
+  });
+  // 👥 tutti quelli dell'elenco (cercati o filtrati) in una squadra, con un tocco
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-sqbulk]")) return;
+    const list = state.staffShown || [], q = $("sqBulkSel").value;
+    if (!list.length) return;
+    if (!confirm(`Mettere ${list.length} ${list.length === 1 ? "dipendente" : "dipendenti"} ${q ? `nella squadra "${q}"` : "senza squadra"}?`)) return;
+    const pe = people();
+    state.lastBulk = { at: Date.now(), prev: Object.fromEntries(list.map(([cf]) => [cf, (pe[cf] || {}).squadra || ""])) };
+    for (const [cf] of list) { const v = pe[cf] || {}; if (q) v.squadra = q; else delete v.squadra; pe[cf] = v; }
+    saveJson(PEOPLE_STORE, pe);
+    logAdd(`👥 ${list.length} dipendenti messi ${q ? `nella squadra "${q}"` : "senza squadra"}`);
+    renderSquadre(); renderStaff(); safeRender();
+  });
   /** Dipendenti che contano per il piano: creati dal datore, non eliminati, non usciti. */
   function activeStaffCount() {
     return Object.values(people()).filter((v) => v && v.invito && !v.eliminato && !v.uscito).length;
