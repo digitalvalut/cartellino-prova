@@ -4835,7 +4835,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612271753"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612271826"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -8048,6 +8048,7 @@ Digital Valut non ne ha una copia.</p>
   async function safeLookup(code) { return (await safeFetch(`/c/${await L.safeDoor(code)}/porta`)).porte || []; }
   /** Unisce la copia online (fatta magari da un altro computer) con quella di qui: non si perde niente. */
   async function safePull() {
+    SAFE.pulls = (SAFE.pulls || 0) + 1;
     const j = await safePost(await L.safeOpenRequest(state.key, "dati"), "apri");
     if (j.data && L.vaultHeader(j.data).publicKeyHex === state.key.publicKeyHex) mergeSnapshot(await L.openVault(state.key, j.data));
     SAFE.pulled = true;
@@ -8102,20 +8103,37 @@ Digital Valut non ne ha una copia.</p>
     } catch (e) { SAFE.error = e.message; renderFolder(); scheduleSafe(60000); } finally { SAFE.syncing = false; }
   }
   // Ogni minuto: le novita' degli altri computer (decisioni, registro, timbrature arrivate a loro) si uniscono a queste
-  async function safeTick() {
+  // CASSETTA LEGGERA (27/12/2026): prima si chiede solo "e' cambiato qualcosa?" (risposta minuscola) e si scarica
+  // SOLO se e' cambiato. Se per 5 minuti non cambia niente, si chiede ogni 2 minuti. Ogni 10 minuti un giro completo
+  // comunque (rete di sicurezza). Se la cassetta non conosce la domanda (versione vecchia) si fa come prima.
+  SAFE.tickN = 0; SAFE.changedAt = Date.now(); SAFE.fullAt = 0;
+  async function safeTick(force) {
     if (!state.key || !state.company || SAFE.syncing || document.hidden) return;
+    SAFE.tickN++;
+    const quiet = Date.now() - SAFE.changedAt > 5 * 60000;
+    if (!force && quiet && SAFE.tickN % 4 !== 0) return;
     SAFE.syncing = true;
     try {
+      const full = force || Date.now() - SAFE.fullAt > 10 * 60000;
+      let st = null;
+      if (!full) { try { const j = await safePost(await L.safeOpenRequest(state.key, "quando"), "apri"); if (j && typeof j.dati === "string") st = j; } catch { st = null; } }
+      // (i report nuovi di questo computer partono gia' da soli appena arrivano: archivePut -> safeReport)
+      const needPull = !st || st.dati !== SAFE.lastDati;
+      const needRep = !st || st.report !== SAFE.lastReport;
       const before = JSON.stringify(snapshot());
-      await safePull();
-      if (JSON.stringify(snapshot()) !== before) { try { renderPlaces(); renderStaff(); fillRules(); } catch { /* niente */ } safeRender(); try { renderToday(); } catch { /* niente */ } }
-      await safeSyncReports();
-    } catch { /* riprova al prossimo minuto */ } finally { SAFE.syncing = false; }
+      if (needPull) await safePull();
+      if (JSON.stringify(snapshot()) !== before) { SAFE.changedAt = Date.now(); try { renderPlaces(); renderStaff(); fillRules(); } catch { /* niente */ } safeRender(); try { renderToday(); } catch { /* niente */ } }
+      if (needRep) { await safeSyncReports(); if (st && st.report !== SAFE.lastReport) SAFE.changedAt = Date.now(); }
+      if (st) { SAFE.lastDati = st.dati; SAFE.lastReport = st.report; }
+      if (full) SAFE.fullAt = Date.now();
+    } catch { /* riprova al prossimo giro */ } finally { SAFE.syncing = false; }
   }
   setInterval(() => { void safeTick(); }, 30 * 1000); // ogni 30 secondi, mentre la pagina e' aperta
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { SAFE.changedAt = Date.now(); void safeTick(true); } }); // torni sulla pagina: subito le novita'
   window.addEventListener("online", () => { renderSaveBar(); void safeTick(); });
   window.addEventListener("offline", () => renderSaveBar());
-  window.__cartellinoSafe = { info: () => ({ savedAt: SAFE.savedAt, error: SAFE.error }), push: () => safePush(), tick: () => safeTick() }; // test automatici
+  window.__cartellinoSafe = { info: () => ({ savedAt: SAFE.savedAt, error: SAFE.error }), push: () => safePush(), tick: () => safeTick(true),
+    light: () => { SAFE.changedAt = Date.now(); SAFE.fullAt = Date.now(); return safeTick(false); }, pulls: () => SAFE.pulls || 0 }; // test automatici
   /**
    * Computer nuovo / browser cancellato: codice cliente + password (o codice del foglio di emergenza + nuova password)
    * -> si ritrova tutto dalla cassaforte. null = per questo codice online non c'e' niente.
