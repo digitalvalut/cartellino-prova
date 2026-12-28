@@ -4835,7 +4835,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612271826"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612281444"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5723,11 +5723,42 @@ var qrcode = function() {
     }
     return t;
   }
+  // REGISTRO ORDINATO (28/12/2026): 🔴 solo per quello che cambia ore/assenze o chiude avvisi (le squadre sono
+  // impostazioni, non allarmi); righe uguali dello stesso giorno e della stessa persona = UNA riga che si apre.
+  const regRed = (x) => !!x.red && !/^\s*👥/.test(String(x.txt || ""));
+  function regKind(x) {
+    const t = regShort(x);
+    if (/^👥/.test(t)) return "👥";
+    if (/^il \d/.test(t) && /ERRORE/.test(t)) return "errore-assenza";
+    const m = /^(\S+)\s+([^:(«0-9]{3,40})/.exec(t);
+    return m ? m[1] + " " + m[2].trim() : t.slice(0, 20);
+  }
+  function regGroups(list) {
+    const out = [];
+    for (const x of list) {
+      const g = out[out.length - 1], k = `${L.romeDate(x.t)}|${x.cf || ""}|${regKind(x)}`;
+      if (g && g.k === k) g.items.push(x); else out.push({ k, items: [x] });
+    }
+    return out;
+  }
+  function regLabel(g) {
+    const n = g.items.length, t = regShort(g.items[0]), kind = regKind(g.items[0]);
+    if (kind === "👥") return `👥 ${n} modifiche alle squadre`;
+    if (kind === "errore-assenza") return `🏖️ ${n} timbrature in giorni di assenza segnate come ERRORE (non contano)`;
+    const head = t.split(":")[0].replace(/\s+(il|del)\s+\d.*$/, "").trim();
+    return `${head}: ${n} volte`;
+  }
   function regTable(list, opt) {
     const o = opt || {}, who = o.who !== false;
     if (!list.length) return '<p class="note" style="margin:8px 0">Nessuna decisione.</p>';
-    return `<div class="tablewrap"><table class="regtab"><thead><tr><th>Quando</th>${who ? "<th>Dipendente</th>" : ""}<th>Cosa</th>${o.print ? "" : "<th></th>"}</tr></thead><tbody>${list.map((x) =>
-      `<tr class="${x.red ? "red" : ""}"><td class="when">${x.red ? "🔴 " : ""}${esc(fmtDate(L.romeDate(x.t)).slice(0, 5))} ${esc(L.romeTime(x.t))}</td>${who ? `<td>${esc(x.cf ? whoOf(x.cf) : "—")}</td>` : ""}<td>${esc(regShort(x))}</td>${o.print ? "" : `<td>${canUndo(x) ? `<button class="btn-small" data-undo="${esc(x.undo)}" data-cf="${esc(x.cf || "")}" title="Torna da decidere">↩️ Cambia</button>` : ""}</td>`}</tr>`).join("")}</tbody></table></div>`;
+    const btn = (x) => (canUndo(x) ? `<button class="btn-small" data-undo="${esc(x.undo)}" data-cf="${esc(x.cf || "")}" title="Torna da decidere">↩️ Cambia</button>` : "");
+    const row = (x) => `<tr class="${regRed(x) ? "red" : ""}"><td class="when">${regRed(x) ? "🔴 " : ""}${esc(fmtDate(L.romeDate(x.t)).slice(0, 5))} ${esc(L.romeTime(x.t))}</td>${who ? `<td>${esc(x.cf ? whoOf(x.cf) : "—")}</td>` : ""}<td>${esc(regShort(x))}</td>${o.print ? "" : `<td>${btn(x)}</td>`}</tr>`;
+    const body = o.print ? list.map(row).join("") : regGroups(list).map((g) => {
+      if (g.items.length < 2) return row(g.items[0]);
+      const x = g.items[0], red = g.items.some(regRed);
+      return `<tr class="${red ? "red" : ""}"><td class="when">${red ? "🔴 " : ""}${esc(fmtDate(L.romeDate(x.t)).slice(0, 5))} ${esc(L.romeTime(x.t))}</td>${who ? `<td>${esc(x.cf ? whoOf(x.cf) : "—")}</td>` : ""}<td colspan="2"><details class="reggrp"><summary>${esc(regLabel(g))} <span class="note">· vedi</span></summary><ul style="margin:6px 0 0;padding-left:18px">${g.items.map((y) => `<li>${esc(regShort(y))} ${btn(y)}</li>`).join("")}</ul></details></td></tr>`;
+    }).join("");
+    return `<div class="tablewrap"><table class="regtab"><thead><tr><th>Quando</th>${who ? "<th>Dipendente</th>" : ""}<th>Cosa</th>${o.print ? "" : "<th></th>"}</tr></thead><tbody>${body}</tbody></table></div>`;
   }
   function regPrint(list, title) {
     const w = window.open("", "_blank");
@@ -5741,12 +5772,12 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
   }
   /** Filtri del registro: tutte / solo da guardare, dipendente, mese. */
   function regFiltered(base, f) {
-    return base.filter((x) => (!x.cf || inSq(x.cf)) && (!f.only || x.red) && (!f.cf || x.cf === f.cf) && (!f.m || L.romeDate(x.t).startsWith(f.m)));
+    return base.filter((x) => (!x.cf || inSq(x.cf)) && (!f.only || regRed(x)) && (!f.cf || x.cf === f.cf) && (!f.m || L.romeDate(x.t).startsWith(f.m)));
   }
   function regControls(base, f, id) {
     const cfs = [...new Set(base.map((x) => x.cf).filter(Boolean))].sort((a, b) => whoOf(a).localeCompare(whoOf(b), "it"));
     const months = [...new Set(base.map((x) => L.romeDate(x.t).slice(0, 7)))].sort().reverse();
-    const red = base.filter((x) => x.red).length;
+    const red = base.filter(regRed).length;
     return `<div class="row regctl" data-regctl="${id}" style="align-items:center;gap:8px;margin:0 0 8px">
       <button type="button" class="chip${!f.only ? " on" : ""}" data-regonly="">Tutte (${base.length})</button>
       <button type="button" class="chip${f.only ? " on" : ""}" data-regonly="1">🔴 Da guardare (${red})</button>
@@ -5832,7 +5863,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
   };
   // Pulsante "📒 Registro" in Oggi: un clic, si apre anche senza timbrature caricate
   function regButton() {
-    try { const n = registro().filter((x) => x.red && Date.now() - Date.parse(x.t) < 7 * 86400000).length; $("regOpenBtn").textContent = n ? `📒 Registro · 🔴 ${n} da guardare` : "📒 Registro"; } catch { /* niente */ }
+    try { const n = registro().filter((x) => regRed(x) && Date.now() - Date.parse(x.t) < 7 * 86400000).length; $("regOpenBtn").textContent = n ? `📒 Registro · 🔴 ${n} da guardare` : "📒 Registro"; } catch { /* niente */ }
   }
   function openRegModal() {
     const all = registro().filter((x) => x && x.t).sort((a, b) => b.t.localeCompare(a.t));
@@ -7503,7 +7534,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
   };
   $("sqMine").onchange = () => {
     try { localStorage.setItem("cartellino.miasquadra", $("sqMine").value); } catch { /* niente */ } // solo QUESTO computer
-    logAdd(`👥 Un computer ora gestisce: ${$("sqMine").value ? `"${$("sqMine").value}"` : "tutte le squadre"}`, { red: true });
+    logAdd(`👥 Un computer ora gestisce: ${$("sqMine").value ? `"${$("sqMine").value}"` : "tutte le squadre"}`);
     renderSquadre(); safeRender(); try { renderToday(); } catch { /* niente */ }
   };
   document.addEventListener("change", (e) => {
