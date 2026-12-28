@@ -183,6 +183,17 @@
   #saveBar.bad { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; cursor: pointer; } /* avviso, non allarme */
   #moreSettings > summary { cursor: pointer; font-weight: 800; font-size: 17px; }
   #startList li.done { display: none; } /* Primi passi: in vista solo quello che resta da fare */
+  #startList:not(.all) li.later { display: none; }
+  summary.addsum { cursor: pointer; font-weight: 800; font-size: 16px; }
+  summary.addsum.light { font-weight: 600; font-size: 15px; color: var(--ink2); }
+  #bulkStaff, #manualBox { padding: 4px 12px !important; margin: 4px 0 !important; }
+  @media screen { #sheetCard:not(.showsheet) #sheet { display: none; } html body[data-view="qr"] #sheetCard { display: none !important; } }
+  #tPlaces [data-place="del"] { background: none; border: none; color: var(--ink2); text-decoration: underline; font-weight: 400; } /* uno alla volta: gli altri con "mostra tutti" */
+  @media (min-width: 701px) {
+    #nav #bigTextBtn { margin-left: auto; }
+    #nav #bigTextBtn, #nav a.help { font-size: 13px; padding: 6px 10px; }
+  }
+  body[data-view="dipendenti"] #gFindBar, body[data-view="mese"] #gFindBar { display: none; } /* quelle pagine hanno gia' la loro ricerca */
   #personCard .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 8px 0 16px; }
   #personCard .tile { border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
   #personCard .tile b { display: block; font-size: 24px; } #personCard .tile span { font-size: 13px; color: var(--ink2); }
@@ -391,6 +402,7 @@
     <div class="sheethead noprint">
       <div><h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg>Il cartello "TIMBRA QUI"</h2><p class="sec-note" style="margin:4px 0 0">Stampalo e appendilo all'ingresso: i dipendenti lo inquadrano con Cartellino.</p></div>
       <button class="primary" id="printBtnTop" type="button">🖨️ Stampa il cartello</button>
+      <button class="btn-small" type="button" onclick="var c=document.getElementById('sheetCard');c.classList.toggle('showsheet');this.textContent=c.classList.contains('showsheet')?'Nascondi':'👀 Vedi com\'è'">👀 Vedi com'è</button>
     </div>
     <div class="sheet" id="sheet">
       <p class="company" id="sheetCompany"></p>
@@ -467,9 +479,10 @@
     <button class="primary btn-small" id="folderWarnBtn">📁 Collega adesso</button>
   </div>
   <section class="card hidden noprint" id="startCard">
-    <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Primi passi</h2>
-    <p class="muted" style="margin:0">Poche cose da fare una volta sola. Si spuntano da sole.</p>
+    <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Primi passi<span class="note" id="startCount"></span></h2>
+    <p class="muted" style="margin:0">Una cosa alla volta, da fare una volta sola.</p>
     <ol id="startList"></ol>
+    <button type="button" class="btn-small hidden" id="startMore" onclick="document.getElementById('startList').classList.add('all');this.classList.add('hidden')">Mostra tutti</button>
   </section>
 
   <section class="card hidden noprint" id="installBox" style="border:2px solid #86efac;background:#f0fdf4;padding:12px 18px">
@@ -493,7 +506,7 @@
     <div id="todayVeicoli"></div>
     <div id="todayMezzi"></div>
     <div id="todoBox"></div>
-    <div class="row" style="align-items:center;margin:8px 2px 0"><button class="btn-small" id="regOpenBtn" data-regopen="1">📒 Registro</button>
+    <div class="row hidden" style="align-items:center;margin:8px 2px 0"><button class="btn-small" id="regOpenBtn" data-regopen="1">📒 Registro</button>
       <span class="note">ogni decisione resta scritta, per sempre</span></div>
     <div class="todomodal hidden" id="regModal"><div class="tbox"><div class="thead"><b>📒 Registro delle decisioni</b><span style="flex:1"></span>
       <button class="btn-small" data-regclose="1">✕ Chiudi</button></div><div id="regModalBody"></div></div></div>
@@ -520,15 +533,8 @@
 
   <section class="card hidden noprint" id="staffCard">
     <h2 class="ih"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>I tuoi dipendenti <span id="planInfo" class="note" style="font-weight:600"></span></h2>
-    <details id="bulkStaff" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0">
-    <summary style="cursor:pointer;font-weight:800;font-size:17px">📥 Aggiungi tanti dipendenti insieme (da Excel)</summary>
-    <p class="muted">In Excel seleziona le colonne <b>Cognome · Nome · Codice fiscale · Mansione</b> (e, se usi le squadre, <b>Squadra</b>), una persona per riga: copia e incolla qui sotto.</p>
-    <textarea id="bulkText" rows="6" style="width:100%;font-family:Consolas,monospace" placeholder="Rossi&#9;Mario&#9;RSSMRA80A01H501U&#9;Muratore&#10;Bianchi&#9;Luca&#9;BNCLCU85M10F205H&#9;Autista"></textarea>
-    <div class="row" style="align-items:center;margin-top:6px"><button class="btn-small" id="bulkCheck" type="button">🔎 Controlla</button><button class="primary btn-small hidden" id="bulkAdd" type="button">➕ Aggiungi</button></div>
-    <div id="bulkResult" style="margin-top:6px"></div>
-    </details>
     <details id="addStaff" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0">
-    <summary style="cursor:pointer;font-weight:800;font-size:17px">➕ Aggiungi un dipendente</summary>
+    <summary class="addsum">➕ Aggiungi un dipendente</summary>
     <p class="muted">Scrivi i dati e mandagli l'<b>invito</b> (WhatsApp o QR): lo tocca e Cartellino è già pronto, con i suoi dati.</p>
     <div class="row" style="align-items:flex-end">
       <label class="note">Nome<br><input id="newNome" autocomplete="off" style="width:140px"></label>
@@ -544,8 +550,15 @@
       <label class="note"><input type="checkbox" id="newNoPhone"> <b>Senza telefono</b> (le sue ore le scrivi tu)</label>
     </div>
     </details>
+    <details id="bulkStaff" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0">
+    <summary class="addsum light">📥 Tanti insieme, da Excel</summary>
+    <p class="muted">In Excel seleziona le colonne <b>Cognome · Nome · Codice fiscale · Mansione</b> (e, se usi le squadre, <b>Squadra</b>), una persona per riga: copia e incolla qui sotto.</p>
+    <textarea id="bulkText" rows="6" style="width:100%;font-family:Consolas,monospace" placeholder="Rossi&#9;Mario&#9;RSSMRA80A01H501U&#9;Muratore&#10;Bianchi&#9;Luca&#9;BNCLCU85M10F205H&#9;Autista"></textarea>
+    <div class="row" style="align-items:center;margin-top:6px"><button class="btn-small" id="bulkCheck" type="button">🔎 Controlla</button><button class="primary btn-small hidden" id="bulkAdd" type="button">➕ Aggiungi</button></div>
+    <div id="bulkResult" style="margin-top:6px"></div>
+    </details>
     <details id="manualBox" style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0">
-      <summary style="cursor:pointer;font-weight:700">✍️ Scrivi ore a mano (dipendente senza telefono, telefono rotto…)</summary>
+      <summary class="addsum light">✍️ Scrivi ore a mano <span class="note">(senza telefono, telefono rotto…)</span></summary>
       <div class="row" style="align-items:flex-end;margin-top:8px">
         <label class="note">Dipendente<br><select id="manCf" style="min-width:180px"></select></label>
         <label class="note">Giorno<br><input id="manDate" type="date"></label>
@@ -744,9 +757,7 @@
     </div>
     <div class="panel" data-panel="dash"><div id="dash"></div></div>
     <div class="panel hidden" data-panel="summary"><div id="mChips" class="noprint" style="margin:0 0 8px"></div><div class="tablewrap"><table id="tSummary"></table></div>
-      <p class="noprint" style="margin:6px 0 0"><a href="#" data-showdetail="1" class="note">🗂️ Vedi tutte le timbrature di tutti</a></p>
-      <div id="calBox"></div>
-      <p class="note">Ore dai turni completi (entrata + uscita) con firma valida. I dettagli per il consulente sono nel file Excel.</p></div>
+      <details id="calDetails" class="noprint" style="margin:14px 0 0"><summary class="addsum">📅 Calendario del mese <span class="note">(colori giorno per giorno)</span></summary><div id="calBox"></div></details></div>
     <div class="panel hidden" data-panel="detail"><div class="tablewrap"><table id="tDetail"></table></div></div>
     <div class="panel hidden" data-panel="leaves"><div class="tablewrap"><table id="tLeaves"></table></div><div id="leavesMore" class="noprint"></div>
       <p class="note">Le note sulla malattia sono dati sanitari: mostrale solo a chi gestisce il personale.</p></div>
@@ -4835,7 +4846,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612281444"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202612281556"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -5412,7 +5423,7 @@ var qrcode = function() {
         `<li>${esc(fmtDate(c.date))} · era in <b>${what}</b> ${btns}</li>`);
     }
     for (const l of pending) {
-      push("leave", l.cf, `<li${isUrgent(l) ? ' style="background:#fef9c3;border-radius:8px;padding-left:8px"' : ""}>${isUrgent(l) ? '<span class="pill bad">⚡ URGENTE</span> ' : ""}<span class="pill warn">Da decidere</span> <b>${esc(nameOf(l.cf))}</b> — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}${ferieText(l)}${ovText(l)}
+      push("leave", l.cf, `<li${isUrgent(l) ? ' style="background:#fef9c3;border-radius:8px;padding-left:8px"' : ""}>${isUrgent(l) ? '<span class="pill bad">⚡ URGENTE</span> ' : ""}<b>${esc(nameOf(l.cf))}</b> — ${esc(LEAVE_LABEL[l.type] || l.type)} dal ${fmtDate(l.startDate)} al ${fmtDate(l.endDate)}${ferieText(l)}${ovText(l)}
         <span style="flex:1"></span><button class="btn-ok" data-act="approve" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✓ Approva</button>
         <button class="btn-no" data-act="reject" data-id="${esc(l.id)}" data-cf="${esc(l.cf)}">✗ Rifiuta</button></li>`);
     }
@@ -5472,7 +5483,7 @@ var qrcode = function() {
        <p class="note" style="margin:6px 0 0">Un solo messaggio per dipendente: lo tocca e il suo telefono si aggiorna.</p></div>` : "";
     const todoHtml = outHtml + `<div class="todo"><h3>📋 Da fare</h3>${todo.length ? `<ul>${compact != null ? compact : todo.join("")}</ul>` : '<p class="ok" style="margin:0;font-size:17px">✓ Niente da decidere.</p>'}`
       + "" // le decisioni gia' prese sono tutte nel 📒 Registro + `</div>`;
-    const nTodo = pending.length + outCfs.length + phoneAsks().length;
+    const nTodo = todoCount(); // stesso numero di "da decidere"
     $("badgeOggi").textContent = nTodo;
     $("badgeOggi").classList.toggle("hidden", !nTodo);
 
@@ -5516,7 +5527,7 @@ var qrcode = function() {
     const legend = '<div class="legend"><span style="--c:#bbf7d0">Lavorato</span><span style="--c:#fde68a">Da controllare (A)</span><span style="--c:#bfdbfe">Ferie (F)</span><span style="--c:#fecaca">Malattia (M)</span><span style="--c:#e9d5ff">Permesso (P)</span></div>';
 
     $("dash").innerHTML = todoHtml;
-    $("calBox").innerHTML = `<h3 style="font-size:17px;margin:18px 0 6px">📅 Calendario del mese</h3>${legend}<div class="tablewrap"><table class="cal">${head}${rows}</table></div>`;
+    $("calBox").innerHTML = `${legend}<div class="tablewrap"><table class="cal">${head}${rows}</table></div>`;
   }
 
   function renderPeople() {
@@ -5830,7 +5841,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
   function renderWelcome() {
     let seen = false;
     try { seen = localStorage.getItem("cartellino.benvenuto") === "1" || !!loadJson("cartellino.orario").benvenuto; } catch { /* niente */ }
-    $("welcomeTips").classList.toggle("hidden", seen || !state.company || !state.key || !!window.__cartellinoNoWelcome);
+    $("welcomeTips").classList.add("hidden"); void seen; // 28/12/2026: bastano i Primi passi (un solo riquadro per iniziare)
   }
   $("welcomeOk").onclick = () => {
     try { localStorage.setItem("cartellino.benvenuto", "1"); } catch { /* niente */ }
@@ -5844,7 +5855,8 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
   function renderInstall() {
     let no = false;
     try { no = localStorage.getItem("cartellino.desktop") === "no"; } catch { /* niente */ }
-    $("installBox").classList.toggle("hidden", !installEvt || installed() || no || !state.key);
+    $("installBox").classList.add("hidden"); void no; // ora e' un Primo passo
+    try { renderStart(); } catch { /* niente */ }
   }
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; renderInstall(); });
   window.addEventListener("appinstalled", () => { try { localStorage.setItem("cartellino.desktop", "si"); } catch { /* niente */ } installEvt = null; renderInstall(); });
@@ -6410,6 +6422,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
     $("placesBox").classList.toggle("hidden", !state.key);
     $("optGps").checked = !!c.gps;
     $("optInvitati").checked = !!c.soloInvitati;
+    $("optInvitati").closest("label").classList.toggle("hidden", !!c.soloInvitati);
     $("gpsLegal").classList.add("hidden");
     $("gpsState").innerHTML = c.gps
       ? `<span class="pill warn">GPS acceso</span> dal ${esc(new Date(c.gps.at).toLocaleDateString("it-IT"))}. <b>Ristampa i QR dei luoghi.</b>`
@@ -6422,7 +6435,7 @@ ${regTable(list, { print: true })}<p style="font-size:11px;color:#64748b">🔴 =
           : p.lat == null ? `<span class="note">QR libero</span>`
           : !state.company.gps ? `<span class="note">QR libero (GPS spento)</span>`
           : `<button class="btn-small" data-place="gps" data-pid="${esc(p.id)}">${placeGps(p) ? "📍 QR + GPS" : "QR libero"}</button>`,
-        `<button class="primary btn-small" data-place="print" data-pid="${esc(p.id)}">🖨️ Stampa QR</button> <button class="btn-small" data-place="del" data-pid="${esc(p.id)}">Elimina</button>`] })),
+        `<button class="primary btn-small" data-place="print" data-pid="${esc(p.id)}">🖨️ Stampa QR</button> <button class="btn-small" data-place="del" data-pid="${esc(p.id)}" title="Elimina questo luogo">🗑️ elimina</button>`] })),
       "Nessun luogo: aggiungi l'ufficio o il primo cantiere.");
   }
 
@@ -7835,6 +7848,7 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
       { id: "sos", done: !!c.recupero, t: "🆘 Stampa il foglio di emergenza (password persa)", b: "Crealo" },
       { id: "sheet", done: !!c.cartelloStampato, t: "🖨️ Stampa il cartello \"TIMBRA QUI\" e appendilo", b: "🖨️ Stampa" },
       { id: "staff", done: anyStaff, t: "👷 Crea il primo dipendente e mandagli l'invito", b: "Crea" },
+      ...(installEvt && !installed() && !(() => { try { return localStorage.getItem("cartellino.desktop") === "no"; } catch { return false; } })() ? [{ id: "desk", done: false, t: "📌 Metti Cartellino sul Desktop (si apre con un doppio clic)", b: "Mettilo", no: true }] : []),
       { id: "auto", done: !!c.cassetta || !!c.cassettaNo, t: "📬 Ricevi tutto in automatico (consigliato: nessuno deve mandare niente)", b: "Accendi", no: true },
     ];
   }
@@ -7843,15 +7857,21 @@ ${conti ? `        <label class="note">Straordinari <select data-banca="${esc(cf
     if (!$("startCard") || !state.company) return;
     const items = startItems();
     $("startCard").classList.toggle("hidden", !state.key || items.every((x) => x.done));
-    $("startList").innerHTML = items.map((x) => `<li class="${x.done ? "done" : ""}" data-start="${x.id}"><span>${x.done ? "✅" : "⬜"}</span><span class="t">${esc(x.t)}</span>${x.done ? "" : `<button class="btn-small primary" data-startgo="${x.id}">${esc(x.b)}</button>${x.no ? ` <button class="btn-small" data-startno="${x.id}">No, grazie</button>` : ""}`}</li>`).join("");
+    const todoIds = items.filter((x) => !x.done).map((x) => x.id);
+    const nDone = items.length - todoIds.length;
+    if ($("startCount")) $("startCount").textContent = ` · ${nDone} di ${items.length} fatti`;
+    if ($("startMore")) { $("startMore").classList.toggle("hidden", todoIds.length < 2 || $("startList").classList.contains("all")); $("startMore").textContent = `Mostra tutti (${todoIds.length})`; }
+    $("startList").innerHTML = items.map((x) => `<li class="${x.done ? "done" : todoIds.indexOf(x.id) > 0 ? "later" : ""}" data-start="${x.id}"><span>${x.done ? "✅" : "⬜"}</span><span class="t">${esc(x.t)}</span>${x.done ? "" : `<button class="btn-small primary" data-startgo="${x.id}">${esc(x.b)}</button>${x.no ? ` <button class="btn-small" data-startno="${x.id}">No, grazie</button>` : ""}`}</li>`).join("");
   }
   $("startList").addEventListener("click", async (e) => {
     const no = e.target.closest("[data-startno]");
+    if (no && no.dataset.startno === "desk") { $("installNo").click(); renderStart(); return; }
     if (no && no.dataset.startno === "auto") { state.company.cassettaNo = true; save(state.company); renderStart(); return; }
     const b = e.target.closest("[data-startgo]");
     if (!b) return;
     const id = b.dataset.startgo;
     if (id === "auto") { setView("qr"); $("autoCard").scrollIntoView({ behavior: "smooth" }); if (!$("optAuto").checked) $("optAuto").click(); return; }
+    if (id === "desk") { await $("installYes").onclick(); renderStart(); return; }
     if (id === "folder") return $("folderWarnBtn").onclick();
     if (id === "sos") { setView("qr"); $("sosCard").scrollIntoView({ behavior: "smooth" }); return; }
     if (id === "sheet") {
@@ -8289,6 +8309,7 @@ Digital Valut non ne ha una copia.</p>
       bar.className = "ok noprint";
       bar.textContent = `💾 Tutto salvato nella cartella «${(FOLDER.handle && FOLDER.handle.name) || "cartella"}»${FOLDER.savedAt ? " · alle " + FOLDER.savedAt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : ""}`;
     } else {
+      if (!FOLDER.needPermission && !startDone()) { bar.classList.add("hidden"); return; } // lo dicono gia' i Primi passi
       bar.className = "bad noprint";
       bar.textContent = FOLDER.needPermission ? "🔓 Tocca qui per ricollegare la cartella dei dati (Windows lo chiede per sicurezza)" : "⚠️ Non sto salvando nella cartella del computer: tocca qui per collegarla";
     }
@@ -8480,7 +8501,7 @@ Digital Valut non ne ha una copia.</p>
     const sqBulk = sq.length && list.length ? `<span class="sqbulk">👥 Metti <b>questi ${list.length}</b> nella squadra <select id="sqBulkSel">${sq.map((q) => `<option value="${esc(q)}">${esc(q)}</option>`).join("")}<option value="">(nessuna squadra)</option></select> <button class="btn-small" type="button" data-sqbulk="1">Metti</button></span> ` : "";
     const undo = state.lastBulk && Date.now() - state.lastBulk.at < 120000 ? `<button class="btn-small" type="button" data-squndo="1">↩️ Annulla l'ultimo "Metti nella squadra"</button> ` : "";
     $("staffTools").innerHTML = undo + sqBulk + (n ? `<button class="btn-small" type="button" data-printinvites="1">🖨️ Stampa gli inviti di chi non ha ancora attivato (${n})</button>` : "")
-      + (old.length ? ` <span class="note" title="${esc(old.join(", "))}">📱 ${old.length} con l'app vecchia: <b>${esc(old.slice(0, 5).join(", "))}${old.length > 5 ? "…" : ""}</b> (devono aggiornarla)</span>` : "");
+      + (old.length ? ` <span class="note" title="${esc(old.join(", "))}">📱 ${old.length} ${old.length === 1 ? "deve" : "devono"} aggiornare l'app <span class="muted">(passa sopra per i nomi)</span></span>` : "");
   }
   function renderStaff() {
     const pe = people();
@@ -8528,22 +8549,23 @@ Digital Valut non ne ha una copia.</p>
       if (sf === "nonconf") return !!(state.data && state.data.lastReport.has(cf)) && !confirmOf(cf, prevM);
       return true;
     };
+    const anyFer = all.filter(pass).some(([cf]) => { try { return !!ferieOf(cf); } catch { return false; } });
     table($("tStaff"),
-      [{ t: "Dipendente" }, { t: "Oggi" }, { t: "Ferie" }, { t: "Stato" }],
+      anyFer ? [{ t: "Dipendente" }, { t: "Oggi" }, { t: "Ferie" }, { t: "Stato" }] : [{ t: "Dipendente" }, { t: "Oggi" }, { t: "Stato" }],
       (state.staffShown = all.filter(pass)).map(([cf, v]) => {
         const ids = `data-cf="${esc(cf)}"`;
         const last = state.data && state.data.lastReport.get(cf);
         const stato = v.nascosto ? `<span class="pill warn">Tolto dall'elenco</span>`
           : v.uscito ? `<span class="pill bad">Uscito il ${esc(new Date(v.uscito).toLocaleDateString("it-IT"))}</span>`
           : v.senzaTelefono ? `<span class="pill warn">📝 Senza telefono</span>`
-          : active.has(cf) ? `<span class="pill ok" title="${last ? "ultimo invio " + esc(fmtDateTime(last)) : ""}">✅ Attivo</span>`
+          : active.has(cf) ? `<span class="note" title="${last ? "ultimo invio " + esc(fmtDateTime(last)) : ""}">✓ Attivo</span>`
           : `<span class="pill warn">⏳ Invito mandato</span>`;
         const today = v.uscito || v.nascosto ? "" : personToday(cf, !!v.senzaTelefono);
         const fer = ferieOf(cf);
         return { cls: v.uscito || v.nascosto ? "invalid" : "", cells: [
           `<a href="#" data-person="${esc(cf)}"><b>${esc(v.invito.cognome)} ${esc(v.invito.nome)}</b></a><br><span class="note">${esc(v.mansione || v.invito.mansione || (state.data ? [...state.data.attendances].reverse().find((a) => a.cf === cf && a.task)?.task || "" : ""))}${v.mansioneAt ? " (cambiata)" : ""} · ${esc(cf)}</span>`,
           today ? `${today.icon} ${today.text}` : "",
-          fer ? `🏖️ ${fer.left}` : "",
+          ...(anyFer ? [fer ? `🏖️ ${fer.left}` : ""] : []),
           stato + ` <span class="note" aria-hidden="true">›</span>`,
         ] };
       }),
