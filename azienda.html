@@ -3574,9 +3574,10 @@ var qrcode = function() {
           chains.get(r.publicKey).push({ seq: p.seq, prev: p.prev, payload: r.payload, when: p.timestamp || p.createdAt, cf: c.cf });
           const clk = p.clock || {};
           const quando = isIsoDateTime(p.timestamp || p.createdAt) ? `${itDate(romeDate(p.timestamp || p.createdAt))} ${romeTime(p.timestamp || p.createdAt)}` : "";
-          if (Number.isFinite(clk.offsetSec) && Math.abs(clk.offsetSec) > CLOCK_TOLERANCE_SEC) {
+          // 02/01/2027: le app vecchie misuravano male dopo lo standby (falsi allarmi): si crede solo alla misura nuova (v >= 2)
+          if (Number(clk.v) >= 2 && Number.isFinite(clk.offsetSec) && Math.abs(clk.offsetSec) > CLOCK_TOLERANCE_SEC) {
             const min = Math.round(Math.abs(clk.offsetSec) / 60);
-            issues.push({ cf: c.cf, id: r.id, text: `Orologio del telefono spostato di ${min} minuti ${clk.offsetSec > 0 ? "indietro" : "avanti"} rispetto all'ora vera (registrazione del ${quando}). Se l'ora della timbratura è giusta, ignoralo: può essere il telefono rimasto in standby con l'app vecchia.` });
+            issues.push({ cf: c.cf, id: r.id, text: `Orologio del telefono spostato di ${min} minuti ${clk.offsetSec > 0 ? "indietro" : "avanti"} rispetto all'ora vera (registrazione del ${quando}). Controlla con il dipendente.` });
           }
           if (clk.back === true) {
             issues.push({ cf: c.cf, id: r.id, text: `L'ora del telefono è tornata indietro rispetto alla registrazione precedente (registrazione del ${quando}).` });
@@ -4846,7 +4847,7 @@ var qrcode = function() {
   const DEFAULT_APP_URL = "https://digitalvalut.github.io/cartellino-prova/";
   const DEFAULT_LICENZE_URL = "https://digitalvalut.github.io/cartellino/licenze.json";
   const DEFAULT_CASSETTA_URL = "https://cartellino-cassetta.burbeng78.workers.dev";
-  const AREA_VERSION = "202612281556"; // sostituito quando si crea il pacchetto
+  const AREA_VERSION = "202701021741"; // sostituito quando si crea il pacchetto
   const COLORS = ["0F62FE", "15803D", "B91C1C", "7C3AED", "C2410C", "0F172A"];
   const MAX_FILE_MB = 20;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
